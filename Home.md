@@ -1,1 +1,5 @@
-Welcome to the zuliasearch wiki!
+[[Install]]
+[[Setup]]
+[[Java Client]]
+[[Rest Client]]
+[[Command Line Client]]
