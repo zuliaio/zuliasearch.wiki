@@ -10,6 +10,6 @@ Maven
 ```
 
 Gradle
-```
+```bash
 'io.zulia:zulia-client:1.0-SNAPSHOT'
 ```
