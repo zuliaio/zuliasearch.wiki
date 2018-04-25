@@ -1,14 +1,14 @@
 ## zulia.properties
 ```json
 {
-	cluster:true,
-	serverAddress: "localhost",
-	servicePort: 32191,
-	restPort: 32192,
-	dataPath: "/data/zulia/",
-	clusterName: "zulia",
-	mongoServers: [
-		{hostname: "localhost"}
+	"cluster":true,
+	"serverAddress": "localhost",
+	"servicePort": 32191,
+	"restPort": 32192,
+	"dataPath": "/data/zulia/",
+	"clusterName": "zulia",
+	"mongoServers": [
+		{ "hostname": "localhost" }
 	]
 }
 ```
