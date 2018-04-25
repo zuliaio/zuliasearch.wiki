@@ -17,7 +17,6 @@ Zulia is a real-time distributed search and storage system. Zulia is designed to
 
 To learn more read
 * [[Install|Install]]
-* [[Setup|Setup]]
 * [[Command Line Client|Command Line Client]]
 * [[Java Client|Java Client]]
 * [[Rest Client|Rest Client]]
