@@ -14,64 +14,64 @@
 ```
 
 ## Add Node
-```Shell
+```bash
 bash zuliad --config config/zulia.properties addNode
 ```
 
 ## Remove Node
-```Shell
+```bash
 bash zuliad --config config/zulia.properties removeNode
 ```
 
 ## Start Zulia
-```Shell
+```bash
 bash zuliad --config config/zulia.properties start
 ```
 
 ## Get Indexes
-```Shell
+```bash
 bash zulia getIndexes
 ```
 
 ## Get Current Cluster Nodes
-```Shell
+```bash
 bash zulia --index indexName getCurrentNodes
 ```
 
 ## Get Index Document Count
-```Shell
+```bash
 bash zulia --index indexName getCount
 ```
 
 ## Get Fields Used By an Index
-```Shell
+```bash
 bash zulia --index indexName getFields
 ```
 
 ## Clear Index
-```Shell
+```bash
 bash zulia --index indexName clear
 ```
 
 ## Delete Index
-```Shell
+```bash
 bash zulia --index indexName delete
 ```
 
 ## Optimize Index (only recommended for content that is not frequently updated)
-```Shell
+```bash
 bash zulia --index indexName optimize
 ```
 
 ## Search
 
 ### Basic Search
-```Shell
+```bash
 bash zulia --index indexName --q "title:water" --rows 10
 ```
 
 ### All Available options
-```Shell
+```bash
 query      Queries the given index in --index argument.
       Usage: query [options]
         Options:
