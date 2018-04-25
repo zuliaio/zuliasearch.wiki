@@ -19,7 +19,6 @@ To learn more read
 * [[Install|Install]]
 * [[Setup|Setup]]
 * [[Command Line Client|Command Line Client]]
-* [[Distributed Directory|Distributed Directory]]
 * [[Java Client|Java Client]]
 * [[Rest Client|Rest Client]]
 * [[Maven/Gradle|Maven]]
