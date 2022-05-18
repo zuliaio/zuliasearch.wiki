@@ -1,6 +1,6 @@
 ## Download latest version and extract
+https://github.com/zuliaio/zuliasearch/releases
 ```
-# https://github.com/zuliaio/zuliasearch/releases
 cd YOUR_INSTALL_DIR
 wget https://github.com/zuliaio/zuliasearch/releases/download/2.4.1/zulia-server-2.4.1.tar
 tar xvf zulia-server-2.4.1.tar
