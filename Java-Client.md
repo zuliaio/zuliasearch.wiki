@@ -127,7 +127,10 @@ zuliaWorkPool.store(s);
 ```Groovy
 AssociatedBuilder associatedBuilder = new AssociatedBuilder();
 associatedBuilder.setFilename( "myfile2.txt");
+// either set as text
 associatedBuilder.setDocument("Some Text3");
+// or as bytes
+associatedBuilder.setDocument(new byte[] {0,1,2,3});
 associatedBuilder.setMetadata(new Document().append("mydata", "myvalue2").append("sometypeinfo", "text file2"));
 
 //can be part of the same store request as the document
@@ -163,21 +166,28 @@ if (fetchResult.hasResultDocument()) {
 
 ### Fetch All Associated
 ```Groovy
-
 FetchAllAssociated fetchAssociated = new FetchAllAssociated("myid123", "myIndexName");
 
 FetchResult fetchResult = zuliaWorkPool.fetch(fetchAssociated);
 
 if (fetchResult.hasResultDocument()) {
-	Document object = fetchResult.getDocument();
-	
-	//Get optional Meta
-	Map<String, String> meta = fetchResult.getMeta();
+    Document object = fetchResult.getDocument();
+
+    //Get optional metadata
+    Document meta = fetchResult.getMeta();
 }
 
 for (AssociatedResult ad : fetchResult.getAssociatedDocuments()) {
     //use correct function for document type
     String text = ad.getDocumentAsUtf8();
+    // OR
+    byte[] documentAsBytes = ad.getDocumentAsBytes();
+
+    //get optional metadata
+    Document meta = ad.getMeta();
+
+    String filename = ad.getFilename();
+
 }
 ```
 
@@ -187,11 +197,18 @@ FetchAssociated fetchAssociated = new FetchAssociated("myid123", "myIndexName", 
 
 FetchResult fetchResult = zuliaWorkPool.fetch(fetchAssociated);
 
-if (fetchResult.getAssociatedDocumentCount() != 0) {
-	AssociatedResult ad = fetchResult.getAssociatedDocument(0);
-        //use correct function for document type
-	String text = ad.getDocumentAsUtf8();
-}
+
+AssociatedResult ad = fetchResult.getFirstAssociatedDocument();
+//use correct function for document type
+String text = ad.getDocumentAsUtf8();
+// OR
+byte[] documentAsBytes = ad.getDocumentAsBytes();
+
+//get optional metadata
+Document meta = ad.getMeta();
+
+String filename = ad.getFilename();
+
 ```
 
 ### Fetch Large Associated (Streaming)
