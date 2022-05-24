@@ -2,6 +2,11 @@
 
 ## Creating a Client
 
+### Simple Client creation
+```Java
+ZuliaWorkPool zuliaWorkPool = new ZuliaWorkPool(new ZuliaPoolConfig().addNode("someIp")); 
+```
+### Full Client Configuration
 ```Java
 ZuliaPoolConfig zuliaPoolConfig = new ZuliaPoolConfig();
 zuliaPoolConfig.addNode("someIp");
