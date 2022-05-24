@@ -221,22 +221,19 @@ zuliaWorkPool.fetchLargeAssociated(fetchLargeAssociated);
 
 ### Simple Query
 ```Groovy
-int numberOfResults = 10;
+ZuliaWorkPool zuliaWorkPool = new ZuliaWorkPool(new ZuliaPoolConfig().addNode("192.168.1.30")); //replace with real zulia address
 
-String normalLuceneQuery = "issn:1234-1234 AND title:special";
-Query query = new Query("myIndexName", normalLuceneQuery, numberOfResults);
+Search search = new Search("myIndexName").setAmount(10);
+search.addQuery(new ScoredQuery("issn:1234-1234 AND title:special"));
 
-//optionally set realtime to false for better performance under high indexing load
-//this will prevent flushing shards become searching
-//query.setRealTime(false);
 
-QueryResult queryResult = zuliaWorkPool.query(query);
+SearchResult searchResult = zuliaWorkPool.search(search);
 
-long totalHits = queryResult.getTotalHits();
+long totalHits = searchResult.getTotalHits();
 
 System.out.println("Found <" + totalHits + "> hits");
-for (ScoredResult sr : queryResult.getResults()) {
-	System.out.println("Matching document <" + sr.getUniqueId() + "> with score <" + sr.getScore() + ">");
+for (ZuliaQuery.ScoredResult sr : searchResult.getResults()) {
+    System.out.println("Matching document <" + sr.getUniqueId() + "> with score <" + sr.getScore() + ">");
 }
 ```
 
