@@ -49,7 +49,7 @@ zuliaWorkPool.createIndex(createIndex);
 Full ClientIndexConfig settings are explained below:
 
 ```
-defaultSearchField - The field that is searched if no field is given to a lucene query
+defaultSearchField - The field that is searched if no field is given to a query (missing query fields or direct fielded search)
 defaultAnalyzer - The default analyzer for all fields not specified by a field config
 fieldConfig - Overrides the default analyzer for a field
 shardCommitInterval - Indexes or deletes to shard before a commit is forced (default 3200)
