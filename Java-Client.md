@@ -29,35 +29,24 @@ ZuliaWorkPool zuliaWorkPool = new ZuliaWorkPool(zuliaPoolConfig);
 
 ## Creating an Index
 ```Java
-String defaultSearchField = "title";
-int numberOfShards = 16;
-int ramBufferMB = 128;
-int indexWeight = 8; // helps store the index in the appropriate node
 
-ClientIndexConfig indexConfig = new ClientIndexConfig();
-indexConfig.setIndexName(indexName);
-indexConfig.setNumberOfShards(numberOfShards);
-indexConfig.setShardCommitInterval(64000);
-indexConfig.setIndexWeight(indexWeight);
-indexConfig.setRamBufferMB(ramBufferMB);
-
-indexConfig.addFieldConfig(FieldConfigBuilder.create("title", FieldType.STRING).indexAs(DefaultAnalyzers.STANDARD));
-indexConfig.addFieldConfig(FieldConfigBuilder.create("issn", FieldType.STRING).indexAs(DefaultAnalyzers.LC_KEYWORD).facet());
-indexConfig.addFieldConfig(FieldConfigBuilder.create("an", FieldType.NUMERIC_INT).index());
+ClientIndexConfig indexConfig = new ClientIndexConfig().setIndexName("test").addDefaultSearchField("test");
+indexConfig.addFieldConfig(FieldConfigBuilder.createString("title").indexAs(DefaultAnalyzers.STANDARD));
+indexConfig.addFieldConfig(FieldConfigBuilder.createString("issn").indexAs(DefaultAnalyzers.LC_KEYWORD).facet());
+indexConfig.addFieldConfig(FieldConfigBuilder.createString("an").index());
 
 CreateIndex createIndex = new CreateIndex(indexConfig);
 zuliaWorkPool.createIndex(createIndex);
 ```
-The number of shards and unique id field cannot be changed for the index once the index is created. Set number of shards to greater than or equal to the maximum number of nodes possible in the cluster.  In the future, changing the number of shards will be possible through a separate process.
+* The number of shards and unique id field cannot be changed for the index once the index is created. Set number of shards to greater than or equal to the maximum number of nodes possible in the cluster
 
-**Zulia supports indexes created from object annotations. For more info see section on Object Persistence.**
+* Zulia supports indexes created from object annotations. For more info see section on [Object Persistence](#object-persistence--mapping).
 
-**Changing or adding analyzers for fields that are already indexed may require re-indexing for desired results.**
+* Changing or adding analyzers for fields that are already indexed may require re-indexing for desired results.
 
-**Note that an update cannot change the number of shards or the unique id field. and that changing or adding analyzers for fields that are already indexed may require re-indexing for desired results**
 
 ## Index Config Details
-The individual settings on IndexConfig are explained below:
+Full ClientIndexConfig settings are explained below:
 
 ```
 defaultSearchField - The field that is searched if no field is given to a lucene query
