@@ -1,9 +1,12 @@
+
+
 ## Creating a Client
 
 ```Java
-//Create the cluster configuration by adding cluster servers
 ZuliaPoolConfig zuliaPoolConfig = new ZuliaPoolConfig();
-zuliaPoolCondig.addNode("localhost", 32191, 32192) // serverAddress, servicePort (opt), REST port (opt); servicePort and REST port default to 32191 and 32192, only need to be provided if multiple nodes are running.
+zuliaPoolConfig.addNode("someIp");
+//optionally give ports if not default values
+//zuliaPoolConfig.addNode("localhost", 32191, 32192);
 
 //optional settings (default values shown)
 zuliaPoolConfig.setDefaultRetries(0);//Number of attempts to try before throwing an exception
@@ -11,17 +14,12 @@ zuliaPoolConfig.setMaxConnections(8); //Maximum connections per server
 zuliaPoolConfig.setMaxIdle(8); //Maximum idle connections per server
 zuliaPoolConfig.setCompressedConnection(false); //Use this for WAN client connections
 zuliaPoolConfig.setPoolName(null); //For logging purposes only, null gives default of zuliaPool-n
-zuliaPoolConfig.setNodeUpdateEnabled(true); //Periodicly update the nodes of the cluster
+zuliaPoolConfig.setNodeUpdateEnabled(true); //Periodically update the nodes of the cluster and to enable smart routing to the correct node. Do not use this with ssh port forwarding.  This can be done manually with zuliaWorkPool.updateNodes();
 zuliaPoolConfig.setNodeUpdateInterval(10000); //Interval to update the nodes in ms
 zuliaPoolConfig.setRoutingEnabled(true); //enable routing indexing to the correct server, this only works if automatic node updating is enabled or it is periodically called manually.
 
 //create the connection pool
 ZuliaWorkPool zuliaWorkPool = new ZuliaWorkPool(zuliaPoolConfig);
-```
-
-## Updating Current Nodes (Optional)
-```Java
-zuliaWorkPool.updateNodes();
 ```
 
 ## Creating an Index
