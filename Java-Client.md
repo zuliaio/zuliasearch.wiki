@@ -10,8 +10,8 @@ zuliaPoolConfig.addNode("someIp");
 
 //optional settings (default values shown)
 zuliaPoolConfig.setDefaultRetries(0);//Number of attempts to try before throwing an exception
-zuliaPoolConfig.setMaxConnections(8); //Maximum connections per server
-zuliaPoolConfig.setMaxIdle(8); //Maximum idle connections per server
+zuliaPoolConfig.setMaxConnections(10); //Maximum connections per server
+zuliaPoolConfig.setMaxIdle(10); //Maximum idle connections per server
 zuliaPoolConfig.setCompressedConnection(false); //Use this for WAN client connections
 zuliaPoolConfig.setPoolName(null); //For logging purposes only, null gives default of zuliaPool-n
 zuliaPoolConfig.setNodeUpdateEnabled(true); //Periodically update the nodes of the cluster and to enable smart routing to the correct node. Do not use this with ssh port forwarding.  This can be done manually with zuliaWorkPool.updateNodes();
