@@ -32,8 +32,9 @@ ZuliaWorkPool zuliaWorkPool = new ZuliaWorkPool(zuliaPoolConfig);
 ClientIndexConfig indexConfig = new ClientIndexConfig().setIndexName("test").addDefaultSearchField("test");
 indexConfig.addFieldConfig(FieldConfigBuilder.createString("title").indexAs(DefaultAnalyzers.STANDARD));
 indexConfig.addFieldConfig(FieldConfigBuilder.createString("issn").indexAs(DefaultAnalyzers.LC_KEYWORD).facet());
-indexConfig.addFieldConfig(FieldConfigBuilder.createString("an").index());
-
+indexConfig.addFieldConfig(FieldConfigBuilder.createInt("an").index().sort());
+// createLong, createFloat, createDouble, createBool, createDate, createVector, createUnitVector is also available
+// or create(storedFieldName, fieldType)
 CreateIndex createIndex = new CreateIndex(indexConfig);
 zuliaWorkPool.createIndex(createIndex);
 ```
@@ -52,7 +53,7 @@ defaultSearchField - The field that is searched if no field is given to a query 
 defaultAnalyzer - The default analyzer for all fields not specified by a field config
 fieldConfig - Overrides the default analyzer for a field
 shardCommitInterval - Indexes or deletes to shard before a commit is forced (default 3200)
-idleTimeWithoutCommit - Time without indexing before commit is force in seconds (0 disables) (default 30)
+idleTimeWithoutCommit - Time without indexing before commit is forced in seconds (0 disables) (default 30)
 applyUncommitedDeletes - Apply all deletes before search (default true)
 shardQueryCacheSize - Number of queries cached at the shard level
 shardQueryCacheMaxAmount - Queries with more than this amount of documents returned are not cached
@@ -102,24 +103,21 @@ zuliaWorkPool.deleteIndex(indexName);
 
 ## Storing / Indexing Documents
 
-**Zulia supports indexing and storing from object annotations. For more info see section on Object Persistence.**
+**Zulia supports indexing and storing from object annotations. For more info see section on [Object Persistence](#object-persistence--mapping)**
 
 
 ### BSON Document (org.mongodb.bson)
 ```Groovy
 Document document = new Document();
+document.put("id", "myid222");
 document.put("title", "Magic Java Beans");
 document.put("issn", "4321-4321");
 
 Store store = new Store("myid222", "myIndexName");
 
-ResultDocBuilder resultDocumentBuilder = new ResultDocBuilder();
-resultDocumentBuilder.setDocument(document);
-
-//optional meta
-resultDocumentBuilder.addMetaData("test1", "val1");
-resultDocumentBuilder.addMetaData("test2", "val2");
-
+ResultDocBuilder resultDocumentBuilder = new ResultDocBuilder().setDocument(document);
+//optional metadata document 
+resultDocumentBuilder.setMetadata(new Document().append("test1", "val1").append("test2", "val2"));
 store.setResultDocument(resultDocumentBuilder);
 
 zuliaWorkPool.store(s);
@@ -127,34 +125,23 @@ zuliaWorkPool.store(s);
 
 ### Storing Associated Documents
 ```Groovy
-String uniqueId = "myid123";
-String indexName = MY_INDEX_NAME;
-String filename = "myfile2";
-		
 AssociatedBuilder associatedBuilder = new AssociatedBuilder();
-associatedBuilder.setFilename(filename);
-associatedBuilder.setCompressed(false);
+associatedBuilder.setFilename( "myfile2.txt");
 associatedBuilder.setDocument("Some Text3");
-associatedBuilder.addMetaData("mydata", "myvalue2");
-associatedBuilder.addMetaData("sometypeinfo", "text file2");
-		
+associatedBuilder.setMetadata(new Document().append("mydata", "myvalue2").append("sometypeinfo", "text file2"));
+
 //can be part of the same store request as the document
-Store store = new Store(uniqueId, indexName);
+Store store = new Store("myid123", "someIndex");
 
 //multiple associated documented can be added at once
 store.addAssociatedDocument(associatedBuilder);
 
-zuliaWorkPool.store(s);
+zuliaWorkPool.store(store);
 ```
 
 ### Storing Large Associated Documents (Streaming)
 ```Groovy
-String uniqueId = "myid333";
-String filename = "myfilename";
-String indexName = "myIndexName";
-		
-StoreLargeAssociated storeLargeAssociated = new StoreLargeAssociated(uniqueId, indexName, filename, new File("/tmp/myFile"));
-		
+StoreLargeAssociated storeLargeAssociated = new StoreLargeAssociated("myid333", "myIndexName",  "myfilename", new File("/tmp/myFile"));
 zuliaWorkPool.storeLargeAssociated(storeLargeAssociated);
 ```
 
@@ -162,15 +149,15 @@ zuliaWorkPool.storeLargeAssociated(storeLargeAssociated);
 
 ### Fetch Document
 ```Groovy
-FetchDocument fetchDocument = new FetchDocument("myid222", MY_INDEX_NAME);
-		
+FetchDocument fetchDocument = new FetchDocument("myid222", "myIndex");
+
 FetchResult fetchResult = zuliaWorkPool.fetch(fetchDocument);
 
 if (fetchResult.hasResultDocument()) {
-	Document document = fetchResult.getDocument();
-	
-	//Get optional Meta
-	Map<String, String> meta = fetchResult.getMeta();
+    Document document = fetchResult.getDocument();
+
+    //Get optional Meta
+    Document meta = fetchResult.getMeta();
 }
 ```
 
