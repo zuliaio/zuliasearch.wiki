@@ -2,6 +2,8 @@
 
 ## Creating a Client
 
+The Zulia java client is named ***ZuliaWorkPool***.  ***ZuliaWorkPool*** is a thread safe connection pool using a gRPC connection to Zulia on the service port.  There are async versions methods of all methods that return a **ListenableFuture<> of the result**.  
+
 ### Simple Client creation
 ```Groovy
 ZuliaWorkPool zuliaWorkPool = new ZuliaWorkPool(new ZuliaPoolConfig().addNode("someIp")); 
@@ -219,13 +221,11 @@ zuliaWorkPool.fetchLargeAssociated(fetchLargeAssociated);
 
 ## Querying
 
-### Simple Query
+### Simple Query with only ids returned
 ```Groovy
-ZuliaWorkPool zuliaWorkPool = new ZuliaWorkPool(new ZuliaPoolConfig().addNode("192.168.1.30")); //replace with real zulia address
-
 Search search = new Search("myIndexName").setAmount(10);
 search.addQuery(new ScoredQuery("issn:1234-1234 AND title:special"));
-
+search.setResultFetchType(ZuliaQuery.FetchType.NONE); // just return the score and unique id 
 
 SearchResult searchResult = zuliaWorkPool.search(search);
 
@@ -237,24 +237,38 @@ for (ZuliaQuery.ScoredResult sr : searchResult.getResults()) {
 }
 ```
 
-### Search Multiple Indexes
+### Simple Query with full documents returned
 ```Groovy
-int numberOfResults = 10;
+Search search = new Search("myIndexName").setAmount(10);
+search.addQuery(new ScoredQuery("issn:1234-1234 AND title:special"));
+search.setResultFetchType(ZuliaQuery.FetchType.FULL); //return the full bson document that was stored
 
-String normalLuceneQuery = "issn:4321-1234 AND title:java";
-Query query = new Query(Arrays.asList("myIndexName", "myIndexName2"), normalLuceneQuery, numberOfResults);
+SearchResult searchResult = zuliaWorkPool.search(search);
 
-//optionally set realtime to false for better performance under high indexing load
-//this will prevent flushing segments become searching
-//query.setRealTime(false);
-
-QueryResult queryResult = zuliaWorkPool.query(query);
-
-long totalHits = queryResult.getTotalHits();
+long totalHits = searchResult.getTotalHits();
 
 System.out.println("Found <" + totalHits + "> hits");
-for (ScoredResult sr : queryResult.getResults()) {
-	System.out.println("Matching document <" + sr.getUniqueId() + "> with score <" + sr.getScore() + ">");
+for (Document document : searchResult.getDocuments()) {
+    System.out.println("Matching document <" + document + ">");
+}
+```
+
+
+### Search Multiple Indexes
+```Groovy
+Search search = new Search("myIndexName", "myOtherIndex").setAmount(10);
+search.addQuery(new ScoredQuery("issn:1234-1234 AND title:special"));
+
+
+SearchResult searchResult = zuliaWorkPool.search(search);
+
+long totalHits = searchResult.getTotalHits();
+
+System.out.println("Found <" + totalHits + "> hits");
+for (ZuliaQuery.ScoredResult sr : searchResult.getResults()) {
+    Document doc = ResultHelper.getDocumentFromScoredResult(sr);
+    System.out.println("Matching document <" + sr.getUniqueId() + "> with score <" + sr.getScore() + "> from index <" + sr.getIndexName() + ">");
+    System.out.println(" full document <" + doc + ">");
 }
 ```
 
