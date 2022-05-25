@@ -272,23 +272,72 @@ for (ZuliaQuery.ScoredResult sr : searchResult.getResults()) {
 }
 ```
 
-### Paging Query Results
-```Groovy
-Query query = new Query("myIndexName", "issn:1234-1234 AND title:special", 10);
-		
-QueryResult firstResult = zuliaWorkPool.query(query);
-		
-query.setLastResult(firstResult);
-		
-QueryResult secondResult = zuliaWorkPool.query(query);
-```
-
 ### Sorting
 ```Groovy
-Query query = new Query("myIndexName", "title:special", 10);
-query.addFieldSort("issn", Direction.ASCENDING); //Field must be KEYWORD, LC_KEYWORD, or NUMERIC
-QueryResult queryResult = zuliaWorkPool.query(query);
+Search search = new Search("myIndexName").setAmount(100);
+// can add multiple sorts with ascending or descending (default ascending)
+// can also specify whether missing values are returned first or last (default missing first)
+search.addSort(new Sort("issn").ascending());
+search.addSort(new Sort("pubYear").descending().missingLast());
+SearchResult searchResult = zuliaWorkPool.search(search);
 ```
+
+### Getting the second page with a cursor
+```Groovy
+Search search = new Search("myIndexName");
+search.setAmount(100);
+search.addQuery(new ScoredQuery("issn:1234-1234 AND title:special"));
+
+// on a changing index a sort on  is necessary
+// it can be sort on another field AND id as well
+search.addSort(new Sort("id"));
+
+SearchResult firstResult = zuliaWorkPool.search(search);
+
+search.setLastResult(firstResult);
+
+
+SearchResult secondResult = zuliaWorkPool.search(search);
+```
+
+### Getting the all results with a cursor
+```Groovy
+Search search = new Search("myIndexName");
+search.setAmount(100); //this will be the page size
+search.addQuery(new ScoredQuery("issn:1234-1234 AND title:special"));
+
+// on a changing index a sort on  is necessary
+// it can be sort on another field AND id as well
+search.addSort(new Sort("id"));
+
+//option 1 - requires fetch type full (default)
+zuliaWorkPool.searchAllAsDocument(search, document -> {
+    // do something with mongo bson document
+});
+
+//variation 2 - when score is needed, searching multiple indexes and index name is needed, or fetch type is NONE/META
+zuliaWorkPool.searchAllAsScoredResult(search, scoredResult -> {
+    System.out.println(scoredResult.getUniqueId() + " has score " + scoredResult.getScore() + " for index " + scoredResult.getIndexName());
+    // if result fetch type is full (default)
+    Document document = ResultHelper.getDocumentFromScoredResult(scoredResult);
+});
+
+//variation 3 - each page is a returned as a search result.  less convenient but gives access to total hits
+zuliaWorkPool.searchAll(search, searchResult -> {
+    System.out.println("There are " + searchResult.getTotalHits());
+
+    // variation 3a - requires fetch type full (default)
+    for (Document document : searchResult.getDocuments()) {
+
+    }
+
+    // variation 3b - when score is needed, searching multiple indexes and index name is needed, or fetch type is NONE/META
+    for (ZuliaQuery.ScoredResult result : searchResult.getResults()) {
+
+    }
+});
+```
+
 
 ### Filter Queries (fq) and Query Fields (qf)
 ```Groovy
