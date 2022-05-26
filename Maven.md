@@ -1,6 +1,6 @@
 ## Zulia Java Client
 
-Maven
+## Maven
 ```XML
 <repository>
    <id>astMaven</id>
@@ -20,7 +20,7 @@ Maven
 </dependency>
 ```
 
-Gradle
+## Gradle
 ```bash
 
 repositories {
