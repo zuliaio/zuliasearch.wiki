@@ -1,8 +1,5 @@
 ## Zulia Java Client
 
-Repo:
-https://maven.ascend-tech.us/repo
-
 Maven
 ```XML
 <repository>
