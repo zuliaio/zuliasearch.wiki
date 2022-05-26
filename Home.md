@@ -20,4 +20,3 @@ To learn more read
 * [[Command Line Client|Command Line Client]]
 * [[Java Client|Java Client]]
 * [[Rest Client|Rest Client]]
-* [[Maven/Gradle|Maven]]
