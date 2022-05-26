@@ -1,14 +1,16 @@
-
-
 ## Creating a Client
 
-The Zulia java client is named ***ZuliaWorkPool***.  ***ZuliaWorkPool*** is a thread safe connection pool using a gRPC connection to Zulia on the service port.  There are async versions methods of all methods that return a **ListenableFuture<> of the result**.  
+The Zulia java client is named ***ZuliaWorkPool***.  ***ZuliaWorkPool*** is a thread safe connection pool using a gRPC connection to Zulia on the service port.
+There are async versions methods of all methods that return a **ListenableFuture<> of the result**.
 
 ### Simple Client creation
+
 ```Groovy
 ZuliaWorkPool zuliaWorkPool = new ZuliaWorkPool(new ZuliaPoolConfig().addNode("someIp")); 
 ```
+
 ### Full Client Configuration
+
 ```Groovy
 ZuliaPoolConfig zuliaPoolConfig = new ZuliaPoolConfig();
 zuliaPoolConfig.addNode("someIp");
@@ -30,6 +32,7 @@ ZuliaWorkPool zuliaWorkPool = new ZuliaWorkPool(zuliaPoolConfig);
 ```
 
 ## Creating an Index
+
 ```Groovy
 ClientIndexConfig indexConfig = new ClientIndexConfig().setIndexName("test").addDefaultSearchField("test");
 indexConfig.addFieldConfig(FieldConfigBuilder.createString("title").indexAs(DefaultAnalyzers.STANDARD));
@@ -40,14 +43,16 @@ indexConfig.addFieldConfig(FieldConfigBuilder.createInt("an").index().sort());
 CreateIndex createIndex = new CreateIndex(indexConfig);
 zuliaWorkPool.createIndex(createIndex);
 ```
-* The number of shards and unique id field cannot be changed for the index once the index is created. Set number of shards to greater than or equal to the maximum number of nodes possible in the cluster
+
+* The number of shards and unique id field cannot be changed for the index once the index is created. Set number of shards to greater than or equal to the
+  maximum number of nodes possible in the cluster
 
 * Zulia supports indexes created from object annotations. For more info see section on [Object Persistence](#object-persistence--mapping).
 
 * Changing or adding analyzers for fields that are already indexed may require re-indexing for desired results.
 
-
 ## Index Config Details
+
 Full ClientIndexConfig settings are explained below:
 
 ```
@@ -68,6 +73,7 @@ shardTolerance - Difference in scores between shards tolerated before requesting
 ```
 
 These Field Types are Available
+
 ```
 STRING
 NUMERIC_INT
@@ -81,6 +87,7 @@ VECTOR
 ```
 
 These built-in Analyzers are available (DefaultAnalyzers)
+
 ```
 KEYWORD - Field is searched as one token
 LC_KEYWORD - Field is searched as one token in lowercase (case insenstive, use for wildcard searches)
@@ -94,11 +101,14 @@ THREE_THREE_SHINGLE - (n-grams)
 ```
 
 Custom Analyzer
+
 ```Groovy
 indexConfig.addAnalyzerSetting("myAnalyzer", Tokenizer.WHITESPACE, Arrays.asList(Filter.ASCII_FOLDING, Filter.LOWERCASE), Similarity.BM25);
 indexConfig.addFieldConfig(FieldConfigBuilder.create("abstract", FieldType.STRING).indexAs("myAnalyzer"));
 ```
+
 ## Delete Index
+
 ```
 zuliaWorkPool.deleteIndex(indexName);
 ```
@@ -107,8 +117,8 @@ zuliaWorkPool.deleteIndex(indexName);
 
 **Zulia supports indexing and storing from object annotations. For more info see section on [Object Persistence](#object-persistence--mapping)**
 
-
 ### BSON Document (org.mongodb.bson)
+
 ```Groovy
 Document document = new Document();
 document.put("id", "myid222");
@@ -126,13 +136,14 @@ zuliaWorkPool.store(s);
 ```
 
 ### Storing Associated Documents
+
 ```Groovy
 AssociatedBuilder associatedBuilder = new AssociatedBuilder();
-associatedBuilder.setFilename( "myfile2.txt");
+associatedBuilder.setFilename("myfile2.txt");
 // either set as text
 associatedBuilder.setDocument("Some Text3");
 // or as bytes
-associatedBuilder.setDocument(new byte[] {0,1,2,3});
+associatedBuilder.setDocument(new byte[]{0, 1, 2, 3});
 associatedBuilder.setMetadata(new Document().append("mydata", "myvalue2").append("sometypeinfo", "text file2"));
 
 //can be part of the same store request as the document
@@ -145,14 +156,16 @@ zuliaWorkPool.store(store);
 ```
 
 ### Storing Large Associated Documents (Streaming)
+
 ```Groovy
-StoreLargeAssociated storeLargeAssociated = new StoreLargeAssociated("myid333", "myIndexName",  "myfilename", new File("/tmp/myFile"));
+StoreLargeAssociated storeLargeAssociated = new StoreLargeAssociated("myid333", "myIndexName", "myfilename", new File("/tmp/myFile"));
 zuliaWorkPool.storeLargeAssociated(storeLargeAssociated);
 ```
 
 ## Fetching Documents
 
 ### Fetch Document
+
 ```Groovy
 FetchDocument fetchDocument = new FetchDocument("myid222", "myIndex");
 
@@ -167,6 +180,7 @@ if (fetchResult.hasResultDocument()) {
 ```
 
 ### Fetch All Associated
+
 ```Groovy
 FetchAllAssociated fetchAssociated = new FetchAllAssociated("myid123", "myIndexName");
 
@@ -194,8 +208,9 @@ for (AssociatedResult ad : fetchResult.getAssociatedDocuments()) {
 ```
 
 ### Fetch Associated
+
 ```Groovy
-FetchAssociated fetchAssociated = new FetchAssociated("myid123", "myIndexName",  "myfile2");
+FetchAssociated fetchAssociated = new FetchAssociated("myid123", "myIndexName", "myfile2");
 
 FetchResult fetchResult = zuliaWorkPool.fetch(fetchAssociated);
 
@@ -214,6 +229,7 @@ String filename = ad.getFilename();
 ```
 
 ### Fetch Large Associated (Streaming)
+
 ```Groovy
 FetchLargeAssociated fetchLargeAssociated = new FetchLargeAssociated("myid333", "myIndexName", "myfilename", new File("/tmp/myFetchedFile"));
 zuliaWorkPool.fetchLargeAssociated(fetchLargeAssociated);
@@ -222,6 +238,7 @@ zuliaWorkPool.fetchLargeAssociated(fetchLargeAssociated);
 ## Querying
 
 ### Simple Query with only ids returned
+
 ```Groovy
 Search search = new Search("myIndexName").setAmount(10);
 search.addQuery(new ScoredQuery("issn:1234-1234 AND title:special"));
@@ -238,6 +255,7 @@ for (ZuliaQuery.ScoredResult sr : searchResult.getResults()) {
 ```
 
 ### Simple Query with full documents returned
+
 ```Groovy
 Search search = new Search("myIndexName").setAmount(10);
 search.addQuery(new ScoredQuery("issn:1234-1234 AND title:special"));
@@ -253,8 +271,8 @@ for (Document document : searchResult.getDocuments()) {
 }
 ```
 
-
 ### Search Multiple Indexes
+
 ```Groovy
 Search search = new Search("myIndexName", "myOtherIndex").setAmount(10);
 search.addQuery(new ScoredQuery("issn:1234-1234 AND title:special"));
@@ -273,6 +291,7 @@ for (ZuliaQuery.ScoredResult sr : searchResult.getResults()) {
 ```
 
 ### Sorting
+
 ```Groovy
 Search search = new Search("myIndexName").setAmount(100);
 search.addQuery(new FilterQuery("title:(brown AND bear)"));
@@ -284,7 +303,10 @@ SearchResult searchResult = zuliaWorkPool.search(search);
 ```
 
 ### Query Fields
-Query fields set the search field used when one is not given for a term.  if query fields are not set on the query and a term is not qualified, the default search fields on the index will be used.
+
+Query fields set the search field used when one is not given for a term. if query fields are not set on the query and a term is not qualified, the default
+search fields on the index will be used.
+
 ```Groovy
 // search for lung in title,abstract AND cancer in title,abstract AND treatment in title
 search.addQuery(new ScoredQuery("lung cancer title:treatment").addQueryFields("title", "abstract").setDefaultOperator(Operator.AND));
@@ -296,7 +318,10 @@ search.addQuery(new ScoredQuery("lung cancer"));
 ```
 
 ### Filter Queries
-Filter queries are the same as scored queries except they do not require the search engine to compute a score.  They should be used in cases where a sort is being applied and a score is not needed or when a filter should not influence the relevance score.  Filter queries and scored queries can be combined together.
+
+Filter queries are the same as scored queries except they do not require the search engine to compute a score. They should be used in cases where a sort is
+being applied and a score is not needed or when a filter should not influence the relevance score. Filter queries and scored queries can be combined together.
+
 ```Groovy
 Search search = new Search("myIndexName").setAmount(100);
 // include only years 2020 forward
@@ -311,8 +336,9 @@ SearchResult searchResult = zuliaWorkPool.search(search);
 ```
 
 ### Count Facets
+
 ```Groovy
-		// Can set number of documents to return to 0 or omit setAmount unless you want the documents at the same time
+        // Can set number of documents to return to 0 or omit setAmount unless you want the documents at the same time
 Search search = new Search("myIndexName").setAmount(0);
 
 search.addCountFacet(new CountFacet("issn").setTopN(20));
@@ -324,6 +350,7 @@ for (ZuliaQuery.FacetCount fc : searchResult.getFacetCounts("issn")) {
 ```
 
 ### Drilling Down Facets
+
 ```Groovy
 Search search = new Search("myIndexName").setAmount(100);
 search.addFacetDrillDown("issn", "1111-1111");
@@ -331,6 +358,7 @@ SearchResult searchResult = zuliaWorkPool.search(search);
 ```
 
 ### Getting the second page with a cursor
+
 ```Groovy
 Search search = new Search("myIndexName");
 search.setAmount(100);
@@ -349,6 +377,7 @@ SearchResult secondResult = zuliaWorkPool.search(search);
 ```
 
 ### Getting the all results with a cursor
+
 ```Groovy
 Search search = new Search("myIndexName");
 search.setAmount(100); //this will be the page size
@@ -389,6 +418,7 @@ zuliaWorkPool.searchAll(search, searchResult -> {
 ## Deleting
 
 ### Delete From Index
+
 ```Groovy
 //Deletes the document from the index but not any associated documents
 DeleteFromIndex deleteFromIndex = new DeleteFromIndex("myid111", "myIndexName");
@@ -396,6 +426,7 @@ zuliaWorkPool.delete(deleteFromIndex);
 ```
 
 ### Delete Completely
+
 ```Groovy
 //Deletes the result document, the index documents and all associated documents associated with an id
 DeleteFull deleteFull = new DeleteFull("myid123", "myIndexName");
@@ -403,6 +434,7 @@ zuliaWorkPool.delete(deleteFull);
 ```
 
 ### Delete Single Associated
+
 ```Groovy
 //Removes a single associated document with the unique id and filename given
 DeleteAssociated deleteAssociated = new DeleteAssociated("myid123", "myIndexName", "myfile2");
@@ -410,6 +442,7 @@ zuliaWorkPool.delete(deleteAssociated);
 ```
 
 ### Delete All Associated
+
 ```Groovy
 DeleteAllAssociated deleteAllAssociated = new DeleteAllAssociated("myid123", "myIndexName");
 zuliaWorkPool.delete(deleteAllAssociated);
@@ -418,18 +451,21 @@ zuliaWorkPool.delete(deleteAllAssociated);
 ## Other Operations
 
 ### Get Current Document Count for Index
+
 ```Groovy
 GetNumberOfDocsResult result = zuliaWorkPool.getNumberOfDocs("myIndexName");
 System.out.println(result.getNumberOfDocs());
 ```
 
 ### Get Fields for Index
+
 ```Groovy
 GetFieldsResult result = zuliaWorkPool.getFields(new GetFields("myIndexName"));
 System.out.println(result.getFieldNames());
 ```
 
 ### Get Terms for Field
+
 ```Groovy
 GetTermsResult getTermsResult = zuliaWorkPool.getTerms(new GetTerms("myIndexName", "title"));
 for (ZuliaBase.Term term : getTermsResult.getTerms()) {
@@ -438,6 +474,7 @@ for (ZuliaBase.Term term : getTermsResult.getTerms()) {
 ```
 
 ### Get Cluster Nodes
+
 ```Groovy
 GetNodesResult getNodesResult = zuliaWorkPool.getNodes();
 for (Node node : getNodesResult.getNodes()) {
@@ -446,7 +483,9 @@ for (Node node : getNodesResult.getNodes()) {
 ```
 
 ### Async API
+
 Every Function has a Corresponding Async Version
+
 ```Groovy
 Executor executor = Executors.newCachedThreadPool();
 
@@ -467,72 +506,69 @@ Futures.addCallback(resultFuture, new FutureCallback<>() {
 }, executor);
 ```
 
-
 ## Object Persistence / Mapping
 
 ### Annotated Object Example
+
 ```Java
-@Settings(
-    indexName = "wikipedia",
-    numberOfSegments = 16,
-    segmentCommitInterval = 6000
-    )
+@Settings(indexName = "wikipedia", numberOfShards = 16, shardCommitInterval = 6000)
 public class Article {
 
-    public Article() {
+	public Article() {
 
-    }
+	}
 
-    @UniqueId
-    private String id;
+	@UniqueId
+	private String id;
 
-    @Indexed(analyzerName = DefaultAnalyzers.STANDARD)
-    private String title;
+	@Indexed(analyzerName = DefaultAnalyzers.STANDARD)
+	private String title;
 
-    @Indexed
-    private Integer namespace;
+	@Indexed
+	private Integer namespace;
 
-    @DefaultSearch
-    @Indexed(analyzerName = DefaultAnalyzers.STANDARD)
-    private String text;
+	@DefaultSearch
+	@Indexed(analyzerName = DefaultAnalyzers.STANDARD)
+	private String text;
 
-    private Long revision;
+	private Long revision;
 
-    @Indexed
-    private Integer userId;
+	@Indexed
+	private Integer userId;
 
-    @Indexed(analyzerName = DefaultAnalyzers.STANDARD)
-    private String user;
+	@Indexed(analyzerName = DefaultAnalyzers.STANDARD)
+	private String user;
 
-    @Indexed
-    private Date revisionDate;
+	@Indexed
+	private Date revisionDate;
 
-    //Getters and Setters
-    //....
+	//Getters and Setters
+	//....
 }
 ```
 
 ### Creating Index for Annotated Class Example
+
 ```Groovy
 Mapper<Article> mapper = new Mapper<>(Article.class);
-zuliaWorkPool.createOrUpdateIndex(mapper.createOrUpdateIndex());
+zuliaWorkPool.createIndex(mapper.createOrUpdateIndex());
 ```
 
-### Storing an Object
+### Storing an Object with Mapper
+
 ```Groovy
 Article article = new Article();
 //...
 Store store = mapper.createStore(article);
-zuliaWorkPool.store(store);   
+zuliaWorkPool.store(store);
 ```
 
-# Querying and Fetching
+# Querying with Mapper
+
 ```Groovy
-Query query = new Query("wikipedia", "title:a*", 10);
-QueryResult queryResult = zuliaWorkPool.query(query);
+Search search = new Search("wikipedia").setAmount(10);
+search.addQuery(new ScoredQuery("title:technology"));
 
-BatchFetch batchFetch = new BatchFetch().addFetchDocumentsFromResults(queryResult);
-BatchFetchResult bfr = zuliaWorkPool.batchFetch(batchFetch);
-
-List<Article> articles = mapper.fromBatchFetchResult(bfr);
+SearchResult searchResult = zuliaWorkPool.search(search);
+List<Article> articles = searchResult.getMappedDocuments(mapper);
 ```
