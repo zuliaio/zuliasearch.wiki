@@ -103,14 +103,14 @@ THREE_THREE_SHINGLE - (n-grams)
 Custom Analyzer
 
 ```Groovy
-indexConfig.addAnalyzerSetting("myAnalyzer", Tokenizer.WHITESPACE, Arrays.asList(Filter.ASCII_FOLDING, Filter.LOWERCASE), Similarity.BM25);
-indexConfig.addFieldConfig(FieldConfigBuilder.create("abstract", FieldType.STRING).indexAs("myAnalyzer"));
+clientIndexConfig.addAnalyzerSetting("myAnalyzer", Tokenizer.WHITESPACE, Arrays.asList(Filter.ASCII_FOLDING, Filter.LOWERCASE), Similarity.BM25);
+clientIndexConfig.addFieldConfig(FieldConfigBuilder.create("abstract", FieldType.STRING).indexAs("myAnalyzer"));
 ```
 
 ## Delete Index
 
 ```
-zuliaWorkPool.deleteIndex(indexName);
+zuliaWorkPool.deleteIndex("myIndex");
 ```
 
 ## Storing / Indexing Documents
@@ -132,7 +132,7 @@ ResultDocBuilder resultDocumentBuilder = new ResultDocBuilder().setDocument(docu
 resultDocumentBuilder.setMetadata(new Document().append("test1", "val1").append("test2", "val2"));
 store.setResultDocument(resultDocumentBuilder);
 
-zuliaWorkPool.store(s);
+zuliaWorkPool.store(store);
 ```
 
 ### Storing Associated Documents
