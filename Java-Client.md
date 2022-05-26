@@ -275,10 +275,58 @@ for (ZuliaQuery.ScoredResult sr : searchResult.getResults()) {
 ### Sorting
 ```Groovy
 Search search = new Search("myIndexName").setAmount(100);
+search.addQuery(new FilterQuery("title:(brown AND bear)"));
 // can add multiple sorts with ascending or descending (default ascending)
 // can also specify whether missing values are returned first or last (default missing first)
-search.addSort(new Sort("issn").ascending());
-search.addSort(new Sort("pubYear").descending().missingLast());
+search.addSort(new Sort("year").descending());
+search.addSort(new Sort("journal").ascending().missingLast());
+SearchResult searchResult = zuliaWorkPool.search(search);
+```
+
+### Query Fields
+Query fields set the search field used when one is not given for a term.  if query fields are not set on the query and a term is not qualified, the default search fields on the index will be used.
+```Groovy
+// search for lung in title,abstract AND cancer in title,abstract AND treatment in title
+search.addQuery(new ScoredQuery("lung cancer title:treatment").addQueryFields("title", "abstract").setDefaultOperator(Operator.AND));
+
+// search for lung in default index fields OR cancer in default index fields
+// OR is the default operator unless set
+search.addQuery(new ScoredQuery("lung cancer"));
+
+```
+
+### Filter Queries
+Filter queries are the same as scored queries except they do not require the search engine to compute a score.  They should be used in cases where a sort is being applied and a score is not needed or when a filter should not influence the relevance score.  Filter queries and scored queries can be combined together.
+```Groovy
+Search search = new Search("myIndexName").setAmount(100);
+// include only years 2020 forward
+search.addQuery(new FilterQuery("year:[2020 TO *]"));
+// require both terms to be matched in either the title or abstract
+search.addQuery(new FilterQuery("cheetah cub").setDefaultOperator(Operator.AND).addQueryFields("title", "abstract"));
+// require two out of the three terms in the abstract
+search.addQuery(new FilterQuery("sleep play run").setMinShouldMatch(2).addQueryField("abstract"));
+// exclude the journal nature
+search.addQuery(new FilterQuery("journal:Nature").exclude());
+SearchResult searchResult = zuliaWorkPool.search(search);
+```
+
+### Count Facets
+```Groovy
+		// Can set number of documents to return to 0 or omit setAmount unless you want the documents at the same time
+Search search = new Search("myIndexName").setAmount(0);
+
+search.addCountFacet(new CountFacet("issn").setTopN(20));
+
+SearchResult searchResult = zuliaWorkPool.search(search);
+for (ZuliaQuery.FacetCount fc : searchResult.getFacetCounts("issn")) {
+    System.out.println("Facet <" + fc.getFacet() + "> with count <" + fc.getCount() + ">");
+}
+```
+
+### Drilling Down Facets
+```Groovy
+Search search = new Search("myIndexName").setAmount(100);
+search.addFacetDrillDown("issn", "1111-1111");
 SearchResult searchResult = zuliaWorkPool.search(search);
 ```
 
@@ -338,42 +386,6 @@ zuliaWorkPool.searchAll(search, searchResult -> {
 });
 ```
 
-
-### Filter Queries (fq) and Query Fields (qf)
-```Groovy
-Query query = new Query("myIndexName", "cancer cure", numberOfResults);
-query.addQueryField("abstract");
-query.addQueryField("title");
-query.addFilterQuery("title:special");
-query.addFilterQuery("issn:1234-1234");
-QueryResult queryResult = zuliaWorkPool.query(query);
-```
-
-### Requesting Facets
-```Groovy
-// Can set number of documents to return to 0 unless you want the documents
-// at the same time
-
-Query query = new Query(Arrays.asList("myIndexName", "myIndexName2"), "title:special", 0);
-int maxFacets = 30;
-query.addCountRequest("issn", maxFacets);
-
-QueryResult queryResult = zuliaWorkPool.query(query);
-for (FacetCount fc : queryResult.getFacetCounts("issn")) {
-	System.out.println("Facet <" + fc.getFacet() + "> with count <" + fc.getCount() + ">");
-}
-```
-
-### Drilling Down Facets
-```Groovy
-Query query = new Query("myIndexName", "title:special", 0);
-query.addDrillDown("issn", "1111-1111");
-QueryResult queryResult = zuliaWorkPool.query(query);
-for (FacetCount fc : queryResult.getFacetCounts("issn")) {
-   System.out.println("Facet <" + fc.getFacet() + "> with count <" + fc.getCount() + ">");
-}
-```
-
 ## Deleting
 
 ### Delete From Index
@@ -386,7 +398,7 @@ zuliaWorkPool.delete(deleteFromIndex);
 ### Delete Completely
 ```Groovy
 //Deletes the result document, the index documents and all associated documents associated with an id
-DeleteFull deleteFull = new DeleteFull("myid123", MY_INDEX_NAME);
+DeleteFull deleteFull = new DeleteFull("myid123", "myIndexName");
 zuliaWorkPool.delete(deleteFull);
 ```
 
@@ -417,15 +429,15 @@ GetFieldsResult result = zuliaWorkPool.getFields(new GetFields("myIndexName"));
 System.out.println(result.getFieldNames());
 ```
 
-#Get Terms for Field
+### Get Terms for Field
 ```Groovy
-GetTermsResult getTermsResult = zuliaWorkPool.getAllTerms(new GetAllTerms("myIndexName", "title"));
-for (Term term : getTermsResult.getTerms()) {
-   System.out.println(term.getValue() + ": " + term.getDocFreq());
+GetTermsResult getTermsResult = zuliaWorkPool.getTerms(new GetTerms("myIndexName", "title"));
+for (ZuliaBase.Term term : getTermsResult.getTerms()) {
+    System.out.println(term.getValue() + ": " + term.getDocFreq());
 }
 ```
 
-#Get Cluster Nodes
+### Get Cluster Nodes
 ```Groovy
 GetNodesResult getNodesResult = zuliaWorkPool.getNodes();
 for (Node node : getNodesResult.getNodes()) {
@@ -433,25 +445,26 @@ for (Node node : getNodesResult.getNodes()) {
 }
 ```
 
-#Async API
+### Async API
 Every Function has a Corresponding Async Version
 ```Groovy
-Query query = new Query(MY_INDEX_NAME, "issn:1234-1234 AND title:special", 10);
+Executor executor = Executors.newCachedThreadPool();
 
-ListenableFuture<QueryResult> resultFuture = zuliaWorkPool.queryAsync(query);
+Search search = new Search("myIndexName").setAmount(10);
 
-Futures.addCallback(resultFuture, new FutureCallback<QueryResult>() {
+ListenableFuture<SearchResult> resultFuture = zuliaWorkPool.searchAsync(search);
 
+Futures.addCallback(resultFuture, new FutureCallback<>() {
     @Override
-    public void onSuccess(QueryResult explosion) {
-	
+    public void onSuccess(SearchResult result) {
+
     }
 
     @Override
-    public void onFailure(Throwable thrown) {
-	
+    public void onFailure(Throwable t) {
+
     }
-});
+}, executor);
 ```
 
 
