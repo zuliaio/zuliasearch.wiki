@@ -23,13 +23,13 @@ ln -s zulia-server-* zulia-server
 ```
 
 ## Edit Zulia Properties
-Edit zulia-server/config/zulia.properties
+Edit zulia-server/config/zulia.yaml
 
 ## Add node and start
 ```bash
 cd zulia-server/bin
-./zuliad --config ../config/zulia.properties addNode
-./zuliad --config ../config/zulia.properties start
+./zuliad --config ../config/zulia.yaml addNode
+./zuliad --config ../config/zulia.yaml start
 ```
 
 # systemd script and future maintenance
