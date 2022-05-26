@@ -8,11 +8,23 @@ Maven
 <dependency>
 	<groupId>io.zulia</groupId>
 	<artifactId>zulia-client</artifactId>
-	<version>1.7.0</version>
+	<version>2.4.1</version>
 </dependency>
 ```
 
 Gradle
 ```bash
-'io.zulia:zulia-client:1.7.0'
+
+repositories {
+    mavenCentral()
+    maven {
+        url "https://maven.ascend-tech.us/repo/"
+    }
+}
+
+
+dependencies {
+    implementation 'io.zulia:zulia-client:2.4.1'
+    implementation 'org.mongodb:mongodb-driver-sync:4.5.0'
+}
 ```
