@@ -1,18 +1,38 @@
 ## Zulia Java Client
 
-Repo:
-https://maven.ascend-tech.us/repo
-
-Maven
+## Maven
 ```XML
+<repository>
+   <id>astMaven</id>
+   <name>AST Maven</name>
+   <url>https://maven.ascend-tech.us/repo</url>
+</repository>
+...
 <dependency>
 	<groupId>io.zulia</groupId>
 	<artifactId>zulia-client</artifactId>
-	<version>1.7.0</version>
+	<version>2.4.1</version>
+</dependency>
+<dependency>
+	<groupId>org.mongodb</groupId>
+	<artifactId>mongodb-driver-sync</artifactId>
+	<version>4.5.0</version>
 </dependency>
 ```
 
-Gradle
+## Gradle
 ```bash
-'io.zulia:zulia-client:1.7.0'
+
+repositories {
+    mavenCentral()
+    maven {
+        url "https://maven.ascend-tech.us/repo/"
+    }
+}
+
+
+dependencies {
+    implementation 'io.zulia:zulia-client:2.4.1'
+    implementation 'org.mongodb:mongodb-driver-sync:4.5.0'
+}
 ```
