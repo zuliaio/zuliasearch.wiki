@@ -109,3 +109,135 @@ zuliaadmin exportAliases -f=myIndexAliases.json --alias "*"
 zuliaadmin importAliases -f=myIndexAliases.json
 ```
 
+# Zulia Searching / Faceting
+
+The `zulia` command supports search and faceting from the command line
+
+The zulia server/port can be given the follow options but defaults to localhost and 32191
+```
+--port=<port>   Zulia Port
+--routing       Use smart routing to route request to the correct node
+                        (do not use with ssh port forwarding)
+--server, --address=<address>
+```
+
+
+## Search
+
+### Search Options
+```
+-m, --mm, --minimumShouldMatch=n
+                   How many optional (ORed) terms are required
+-o, --defaultOperator=OR,AND
+                   The default operator to use if not explicitly defined
+                   between terms
+-q, --query=someQuery
+--qf, --queryFields=<arg1>
+                   Fields to search for terms in the query without an
+                   explicit field given
+```
+
+### Basic Search (Ids and Scores Only)
+```bash
+# search title field in publication index for term cancer and return 10 ids/relevance scores
+zulia --index publications --rows 10 search --query "title:cancer" 
+```
+
+### Basic Search (Return a few fields)
+```bash
+# search title field in publication index for term cancer and return 10 results with title and pubYear
+zulia --index publications --rows 10 --fetch FULL --fl title --fl pubYear search --query "title:cancer" 
+```
+
+### Multiple Indexes
+```bash
+# search title field in publication and news indexes for term cancer and return 10 results with title and pubYear
+zulia --index publications --index news --rows 10 --fetch FULL --fl title --fl pubYear search --query "title:cancer"
+```
+
+### Query Fields
+```bash
+# search title and abstract field in publication index for term cancer and return 10 results with title and pubYear
+zulia --index publications --rows 10 --fetch FULL --fl title --fl pubYear search --query "cancer" --queryField title --queryField abstract
+```
+
+## Filter
+Filters are the same as queries except there is no score calculated
+
+### Filter Options
+```
+-m, --mm, --minimumShouldMatch=n
+                   How many optional (ORed) terms are required
+-o, --defaultOperator=OR,AND
+                   The default operator to use if not explicitly defined
+                   between terms
+-q, --query=someQuery
+--qf, --queryFields=<arg1>
+                   Fields to search for terms in the query without an
+                   explicit field given
+```
+
+### Single Filter 
+```bash
+# filter results to where pubYear=2020
+zulia --index publications --rows 10 --fetch FULL --fl title --fl pubYear filter --query "pubYear:2020"
+```
+
+## Multiple Filters
+```bash
+# filter results to where pubYear is 2020 AND journalName is Nature
+zulia --index publications --rows 10 --fetch FULL --fl title --fl pubYear filter --query "pubYear:2020" filter --query "journalName:Nature"
+```
+
+## Filter With Search (Scored Query)
+```bash
+# filter results to where pubYear is 2020 and title contains cats.  The search will be order by the relevance of the search cats
+ zulia --index publications --rows 10 --fetch FULL --fl title --fl pubYear filter --query "pubYear:2020" search --query "title:cats"
+```
+
+## Sort
+
+### Sort Options
+```
+-s, --sortField=fieldToSort   Sort field name
+-o, --order=ASCENDING,DESCENDING
+```
+
+### Basic Sort
+```bash
+# filter documents to document matching cats in title and sort the results be title A-Z
+zulia --index publications --rows 10 --fetch FULL --fl title --fl pubYear filter --query "title:cats" sort --sortField title --order ASCENDING
+```
+
+### Basic Sort
+```bash
+# filter documents to document matching cats in title and sort the results be title A-Z
+zulia --index publications --rows 10 --fetch FULL --fl title --fl pubYear filter --query "title:cats" sort --sortField title --order ASCENDING
+```
+
+### Two Sorts
+```bash
+# sort by pubYear descending then by title ascending (A-Z)
+zulia --index publications --rows 10 --fetch FULL --fl title --fl pubYear filter --query "title:cats" sort --sortField pubYear --order DESCENDING sort --sortField title --order ASCENDING
+```
+
+
+## Facet
+
+### Facet Options
+```bash
+-f, --facetField=facetName   Facet facet field name
+-p, --path=somePath          Path values for a hierarchical facet
+-s, --shardTopN=n     The number of facets to request from each shard.
+                          Increasing this number can increase the accuracy
+                          of sharded facets when all of the facets are not
+                          returned in the top N
+ -t, --topN=n         The number of facets to return
+```
+
+### Simple Facet
+```bash
+# show top 10 (default) pubYear counts for search title:cats and do not return documents
+zulia --index publications search --query "title:cats" facet --facetField pubYear
+```
+
