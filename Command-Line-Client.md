@@ -1,114 +1,111 @@
-## zulia.properties
-```json
-{
-	"cluster":true,
-	"serverAddress": "localhost",
-	"servicePort": 32191,
-	"restPort": 32192,
-	"dataPath": "/data/zulia/",
-	"clusterName": "zulia",
-	"mongoServers": [
-		{ "hostname": "localhost" }
-	]
-}
+
+
+
+# Zulia Admin
+The `zuliaadmin` command supports managing indexes and index aliases in the cluster as well as other function not included in querying or backups/exporting.
+
+All zuliaadmin options can use the following options
+```
+--port=<port>   Zulia Port
+--routing       Use smart routing to route request to the correct node
+                        (do not use with ssh port forwarding)
+--server, --address=<address>
 ```
 
-## Add Node
+## Cluster Nodes
+
+### Display Cluster Nodes
 ```bash
-bash zuliad --config config/zulia.properties addNode
+zuliaadmin displayNodes
 ```
 
-## Remove Node
+### Display Active Cluster Nodes
 ```bash
-bash zuliad --config config/zulia.properties removeNode
+zuliaadmin displayNodes --activeOnly
 ```
 
-## Start Zulia
+
+## Index Management
+
+### Display Indexes
 ```bash
-bash zuliad --config config/zulia.properties start
+zuliaadmin displayIndexes
+# add node location as well in addition to the index name
+zuliaadmin displayIndexes --detailed
 ```
 
-## Get Indexes
+### Display Doc Count for Index(es)
 ```bash
-bash zulia getIndexes
+bash zuliaadmin docCount --index someIndex
+bash zuliaadmin docCount --index "some*"
+bash zuliaadmin docCount --index someIndex --index someIndex2
+bash zuliaadmin docCount --indexes someIndex,someIndex2
 ```
 
-## Get Current Cluster Nodes
+### Clear Index (Remove documents without deleting the index)
 ```bash
-bash zulia --index indexName getCurrentNodes
+bash zuliaadmin clearIndex --index someIndex
+bash zuliaadmin clearIndex --index "some*"
+bash zuliaadmin clearIndex --index someIndex --index someIndex2
+bash zuliaadmin clearIndex --indexes someIndex,someIndex2
 ```
 
-## Get Index Document Count
+### Delete Index (Remove documents without deleting the index)
 ```bash
-bash zulia --index indexName getCount
+bash zuliaadmin deleteIndex --index someIndex
+bash zuliaadmin deleteIndex --index "some*"
+bash zuliaadmin deleteIndex --index someIndex --index someIndex2
+bash zuliaadmin deleteIndex --indexes someIndex,someIndex2
+
+# Also delete associated files
+bash zuliaadmin deleteIndex --index someIndex --deleteAssociated
 ```
 
-## Get Fields Used By an Index
+### Optimize Index (Merge index to a single segment, only recommended for a not frequently changing index)
 ```bash
-bash zulia --index indexName getFields
+bash zuliaadmin optimizeIndex --index someIndex
+bash zuliaadmin optimizeIndex --index "some*"
+bash zuliaadmin optimizeIndex --index someIndex --index someIndex2
+bash zuliaadmin optimizeIndex --indexes someIndex,someIndex2
 ```
 
-## Clear Index
+### Reindex (In place reindex of content)
 ```bash
-bash zulia --index indexName clear
+bash zuliaadmin reindex --index someIndex
+bash zuliaadmin reindex --index "some*"
+bash zuliaadmin reindex --index someIndex --index someIndex2
+bash zuliaadmin reindex --indexes someIndex,someIndex2
 ```
 
-## Delete Index
+## Index Alias Management
+
+### Create index alias
 ```bash
-bash zulia --index indexName delete
+# create an index to allow searching index news2020 by the name news
+zuliadmin createAlias --alias news --index news2022
 ```
 
-## Optimize Index (only recommended for content that is not frequently updated)
+### Delete index alias
 ```bash
-bash zulia --index indexName optimize
+zuliaadmin deleteAlias --alias someAlias
+zuliaadmin deleteAlias --alias someAlias --alias someAlias2
+zuliaadmin deleteAlias --alias "some*"
 ```
 
-## Search
-
-### Basic Search
+### Display index aliases
 ```bash
-bash zulia --index indexName --q "title:water" --rows 10
+zuliaadmin displayAliases
 ```
 
-### All Available options
+### Export index aliases
 ```bash
-query      Queries the given index in --index argument.
-      Usage: query [options]
-        Options:
-          --facetCount
-            Number of facets to return.
-            Default: 10
-          --facetShardCount
-            Number of facets to return per shard.
-            Default: 40
-          --facets
-            List of fields to facet on.
-          --fetch
-            Fetch type (none, metadata, full)
-            Default: none
-          --fl
-            List of fields to return
-          --flMask
-            List of fields to mask
-          --fq
-            Filter query.
-          --indexes
-            Indexes to query, none to default to the required argument or 
-            many. 
-          --minimumNumberShouldMatch
-            Minimum number of optional boolean queries to match
-          --q
-            Zulia query, matches all docs by default.
-          --qf
-            Specific field(s) to search, index default if none given.
-          --rows
-            Number of records to return.
-            Default: 0
-          --sort
-            List of fields to sort on.
-          --sortDesc
-            List of fields to sort on in descending order.
-          --start
-            Results start index.
-            Default: 0
+zuliaadmin exportAliases -f=myIndexAliases.json --alias myAlias
+zuliaadmin exportAliases -f=myIndexAliases.json --alias myAlias,myAlias2
+zuliaadmin exportAliases -f=myIndexAliases.json --alias "*"
 ```
+
+### Import index aliases (expects format of export index aliases)
+```bash
+zuliaadmin importAliases -f=myIndexAliases.json
+```
+

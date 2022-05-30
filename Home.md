@@ -1,5 +1,5 @@
 # Zulia 
-## Replicated Distributed Lucene with deep object searching
+## Distributed Lucene with deep object searching
 
 Zulia is a real-time distributed search and storage system. Zulia is designed to scale both vertically and horizontally across servers. 
 

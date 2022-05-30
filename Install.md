@@ -25,7 +25,7 @@ ln -s zulia-server-* zulia-server
 ## Edit Zulia Properties
 Edit zulia-server/config/zulia.yaml
 
-## Add node and start
+## Add node(s) and start node(s)
 ```bash
 cd zulia-server/bin
 ./zuliad --config ../config/zulia.yaml addNode
