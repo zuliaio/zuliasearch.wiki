@@ -222,7 +222,7 @@ zulia --index publications --rows 10 --fetch FULL --fl title --fl pubYear filter
 ```
 
 
-## Facet
+## Facet / Aggregation 
 
 ### Facet Options
 ```bash
@@ -239,5 +239,23 @@ zulia --index publications --rows 10 --fetch FULL --fl title --fl pubYear filter
 ```bash
 # show top 10 (default) pubYear counts for search title:cats and do not return documents
 zulia --index publications search --query "title:cats" facet --facetField pubYear
+# same but also return top 15 search result ids (also could be a full fetch)
+zulia --index publications --rows 15 search --query "title:cats" facet --facetField pubYear
+# show top 20 pubYear counts of search title:cats and do not return documents
+zulia --index publications search --query "title:cats" facet --facetField pubYear --top 20
 ```
 
+
+### Numeric Stat
+```bash
+# show number of values, number of documents, min, max, sum for field pubYear matching the search of title:dogs
+zulia --index publications search --query "title:dogs" stat --numericField pubYear
+# show number of values, number of documents, min, max, sum for field pubYear and authorCount matching the search of title:dogs
+zulia --index publications search --query "title:cats" stat --numericField pubYear stat --numericField authorCount
+```
+
+### Numeric Stat
+```bash
+#show the sum of author count for each facet of pubYear (sorted by authorCount sum)
+zulia --index publications search --query "title:cats" statFacet --facetField pubYear --numericField authorCount
+```
