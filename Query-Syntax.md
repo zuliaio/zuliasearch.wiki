@@ -80,6 +80,18 @@ To search for ranges of textual or numeric values, use square or curly brackets,
   *one-sided range; selects documents whose score field is larger than 2.5.
 
 
+## Length Operations
+
+Zulia indexes string fields with character length information of the input string and list fields with list length information
+
+* `|title|:[10 TO 20]`
+  * searches for titles with character length between 10 and 20 inclusive
+
+* `|||authors|||:4`
+  * finds documents where authors list contains four items, i.e. *authors: ["Tom","Sally","Bob", "Jen]*
+
+* 
+
 ## Term boosting
 Terms, quoted terms, term range expressions and grouped clauses can have a floating-point weight boost applied to them to increase their score relative to other clauses. For example:
 
