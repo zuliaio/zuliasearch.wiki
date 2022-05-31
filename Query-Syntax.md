@@ -111,3 +111,6 @@ Interval functions are a powerful tool to express search needs in terms of one o
 
 * `title,abstract:fn:maxwidth(5 fn:atLeast(2 quick brown fox))`
   * matches all documents in the title or abstract field where at least two of the three terms (quick, brown and fox) occur within five positions of each other.
+
+Please refer to the [interval functions package](https://lucene.apache.org/core/9_1_0/queryparser/org/apache/lucene/queryparser/flexible/standard/nodes/intervalfn/package-summary.html) for more information on which functions are available and how they work.
+
