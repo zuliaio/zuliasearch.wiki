@@ -248,7 +248,7 @@ zulia --index publications search --query "title:cats" facet --facetField pubYea
 
 ### Numeric Stat
 ```bash
-# show number of values, number of documents, min, max, sum for field pubYear matching the search of title:dogs
+# show number of values, number of documents, min, max, and sum for field pubYear matching the search of title:dogs
 zulia --index publications search --query "title:dogs" stat --numericField pubYear
 # show number of values, number of documents, min, max, sum for field pubYear and authorCount matching the search of title:dogs
 zulia --index publications search --query "title:cats" stat --numericField pubYear stat --numericField authorCount

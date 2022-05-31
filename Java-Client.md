@@ -381,7 +381,8 @@ SearchResult searchResult = zuliaWorkPool.search(search);
 ### Count Facets
 
 ```Groovy
-        // Can set number of documents to return to 0 or omit setAmount unless you want the documents at the same time
+// Can set number of documents to return to 0 or omit setAmount unless you want the documents at the same time
+// normally is combined with a FilterQuery or ScoredQuery to count a set of results
 Search search = new Search("myIndexName").setAmount(0);
 
 search.addCountFacet(new CountFacet("issn").setTopN(20));
@@ -392,6 +393,25 @@ for (ZuliaQuery.FacetCount fc : searchResult.getFacetCounts("issn")) {
 }
 ```
 
+
+### Numeric Stat
+```Groovy
+// show number of values, number of documents, min, max, and sum for field pubYear 
+// normally is combined with a FilterQuery or ScoredQuery to count a set of results
+Search search = new Search("myIndexName").setAmount(100);
+search.addStat(new NumericStat("pubYear")); 
+SearchResult searchResult = zuliaWorkPool.search(search);
+
+```
+
+### Stat Facet
+```Groovy
+// return the highest sum on author count for each journal name
+Search search = new Search("myIndexName").setAmount(100);
+search.addStat(new StatFacet("authorCount", "journalName"));
+SearchResult searchResult = zuliaWorkPool.search(search);
+```
+
 ### Drilling Down Facets
 
 ```Groovy
@@ -400,7 +420,7 @@ search.addFacetDrillDown("issn", "1111-1111");
 SearchResult searchResult = zuliaWorkPool.search(search);
 ```
 
-### Getting the second page with a cursor
+### Getting the second page of results with a cursor
 
 ```Groovy
 Search search = new Search("myIndexName");
