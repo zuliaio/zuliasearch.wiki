@@ -77,8 +77,13 @@ To search for ranges of textual or numeric values, use square or curly brackets,
   * exclusive range; selects documents whose score field is between 2.5 and 7.3, excluding boundaries.
 
 * `score:{2.5 TO *]`
-  *one-sided range; selects documents whose score field is larger than 2.5.
+  * one-sided range; selects documents whose score field is larger than 2.5.
 
+* `pubDate:[2022-01-01 TO 2022-02-01]`
+  * Date range example (defaults to start of day)
+  
+* `pubDate:[2021-06-21T05:00:00.00Z TO 2021-12-12T08:10:00.00Z]`
+  * Date range example with timestamp
 
 ## Length Operations
 
@@ -104,6 +109,8 @@ Terms, quoted terms, term range expressions and grouped clauses can have a float
 
 ## Minimum-should-match constraint for Boolean disjunction groups
 A minimum-should-match operator can be applied to a disjunction Boolean query (a query with only "OR"-subclauses) and forces the query to match documents with at least the provided number of these subclauses. For example:
+
+A minimum should match can be set on the query which is equivalent to wrapping the entire query in a minimum should match.
 
 * `(blue crab fish)@2` 
   * matches all documents with at least two terms from the set [blue, crab, fish] (in any order).
