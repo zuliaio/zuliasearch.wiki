@@ -505,6 +505,67 @@ search.addQuery(new FilterQuery("journal:Nature").exclude());
 SearchResult searchResult = zuliaWorkPool.search(search);
 ```
 
+
+### Term Queries
+Optimized search for many terms.  Terms given are not analyzed, so they must match exactly what is in the search engine.
+This is most useful for things like ids that are not analyzed with KEYWORD or lightly analyzed with something like LC_KEYWORD (lower case keyword)
+
+
+```groovy
+Search search = new Search("myIndexName").setAmount(100);
+
+// search for the terms 1,2,3,4 in the field id
+search.addQuery(new TermQuery("id").addTerms("1", "2", "3", "4"));
+
+SearchResult searchResult = zuliaWorkPool.search(search);
+```
+
+
+### Vector Queries
+
+#### Vector Indexing and Basic Queries
+```groovy
+// create an index with add field config
+ClientIndexConfig indexConfig = new ClientIndexConfig();
+
+// call createVector or createUnitVector depending on if the vector is unit normalized
+indexConfig.addFieldConfig(FieldConfigBuilder.createUnitVector("v").index());
+// ...
+indexConfig.setIndexName("vectorTestIndex");
+// also can could updateIndex with mergeFieldConfig to add vector field to existing index
+zuliaWorkPool.createIndex(indexConfig);
+
+
+// store some documents with a vector field
+Document mongoDocument = new Document();
+float[] vector = new float[]{ 0, 0, 0.70710678f, 0.70710678f };
+mongoDocument.put("v", Floats.asList(vector));
+Store s = new Store("someId", "vectorTestIndex").setResultDocument(mongoDocument);
+zuliaWorkPool.store(s);
+
+Search search = new Search("vectorTestIndex").setAmount(100);
+// returns the top 3 documents closest to [1.0,0,0,0] in the field v
+search.addQuery(new VectorTopNQuery(new float[] { 1.0f, 0.0f, 0.0f, 0.0f }, 3, "v"));
+
+SearchResult searchResult = zuliaWorkPool.search(search);
+```
+
+#### Pre Filters with Vector Queries
+```groovy
+Search search = new Search("vectorTestIndex").setAmount(100);
+// filters for blue in the description then returns the top 3 documents closest to [1.0,0,0,0] in the field v 
+StandardQuery descriptionQuery = new FilterQuery("blue").addQueryField("description");
+search.addQuery(new VectorTopNQuery(new float[] { 1.0f, 0.0f, 0.0f, 0.0f }, 3, "v").addPreFilterQuery(descriptionQuery));
+```
+
+#### Post Filters with Vector Queries
+```groovy
+Search search = new Search("vectorTestIndex").setAmount(100);
+// returns the top 3 documents closest to [1.0,0,0,0] in the field v, then filters for red in the description (possible less than 3 now)
+search.addQuery(new VectorTopNQuery(new float[] { 1.0f, 0.0f, 0.0f, 0.0f }, 3, "v"));
+search.addQuery(new FilterQuery("red").addQueryField("description"));
+```
+
 ### Count Facets
 
 ```Groovy
