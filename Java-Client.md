@@ -289,6 +289,38 @@ zuliaWorkPool.deleteIndex(deleteIndex);
 
 ### BSON Document (org.mongodb.bson)
 
+#### Simple Store
+```groovy
+Document document = new Document();
+document.put("id", "myid222");
+document.put("title", "Magic Java Beans");
+document.put("issn", "4321-4321");
+
+Store store = new Store("myid222", "myIndexName").setResultDocument(document);
+zuliaWorkPool.store(store);
+```
+
+#### Simple Store Json
+```groovy
+String json = """
+        {
+          "documentId": "someId",
+          "docType": "pdf",
+          "docAuthor": "Java Developer Zone",
+          "docTitle": "Elastic Search Blog",
+          "isParent": false,
+          "parentDocId": 1,
+          "docLanguage": [
+            "en",
+            "czech"
+          ]
+        }""";
+
+Store store = new Store("someId", "myIndexName").setResultDocument(json);
+zuliaWorkPool.store(store);
+```
+
+#### Store with Metadata
 ```Groovy
 Document document = new Document();
 document.put("id", "myid222");
