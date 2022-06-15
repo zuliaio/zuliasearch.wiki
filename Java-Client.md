@@ -509,14 +509,28 @@ SearchResult searchResult = zuliaWorkPool.search(search);
 Query fields set the search field used when one is not given for a term. if query fields are not set on the query and a term is not qualified, the default
 search fields on the index will be used.
 
+#### Query Fields Given
 ```Groovy
-// search for lung in title,abstract AND cancer in title,abstract AND treatment in title
-search.addQuery(new ScoredQuery("lung cancer title:treatment").addQueryFields("title", "abstract").setDefaultOperator(Operator.AND));
+Search search = new Search("myIndexName").setAmount(100);
 
+// search for lung in title,abstract AND cancer in title,abstract AND treatment in title
+search.addQuery(new ScoredQuery("lung cancer title:treatment").addQueryFields("title", "abstract").setDefaultOperator(ZuliaQuery.Query.Operator.AND));
+```
+
+#### Default Query Fields 
+```Groovy
 // search for lung in default index fields OR cancer in default index fields
 // OR is the default operator unless set
+Search search = new Search("myIndexName").setAmount(100);
 search.addQuery(new ScoredQuery("lung cancer"));
+```
 
+#### Wildcard Query Fields
+```groovy
+Search search = new Search("myIndexName").setAmount(100);
+
+// search for lung in any field starting with title and abstract AND cancer in any field starting with title and abstract
+search.addQuery(new ScoredQuery("lung cancer").addQueryFields("title*", "abstract").setDefaultOperator(ZuliaQuery.Query.Operator.AND));
 ```
 
 ### Filter Queries
