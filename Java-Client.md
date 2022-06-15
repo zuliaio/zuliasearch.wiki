@@ -530,6 +530,7 @@ search.addQuery(new ScoredQuery("lung cancer"));
 Search search = new Search("myIndexName").setAmount(100);
 
 // search for lung in any field starting with title and abstract AND cancer in any field starting with title and abstract
+// can also use title*:someTerm in a query, see Query Syntax Documentation
 search.addQuery(new ScoredQuery("lung cancer").addQueryFields("title*", "abstract").setDefaultOperator(ZuliaQuery.Query.Operator.AND));
 ```
 
