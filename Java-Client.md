@@ -287,7 +287,7 @@ zuliaWorkPool.deleteIndex(deleteIndex);
 
 **Zulia supports indexing and storing from object annotations. For more info see section on [Object Persistence](#object-persistence--mapping)**
 
-### BSON Document (org.mongodb.bson)
+### Result Document Storage
 
 #### Simple Store
 ```groovy
