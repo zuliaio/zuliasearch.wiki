@@ -2,10 +2,10 @@
 https://github.com/zuliaio/zuliasearch/releases
 ```
 cd YOUR_INSTALL_DIR
-wget https://github.com/zuliaio/zuliasearch/releases/download/2.4.1/zulia-server-2.4.1.tar
-tar xvf zulia-server-2.4.1.tar
-rm zulia-server-2.4.1.tar
-ln -s zulia-server-2.4.1 zulia-server
+wget https://github.com/zuliaio/zuliasearch/releases/download/2.5.0/zulia-server-2.5.0.tar
+tar xvf zulia-server-2.5.0.tar
+rm zulia-server-2.5.0.tar
+ln -s zulia-server-2.5.0 zulia-server
 ```
 
 ## OR Compile latest from code
