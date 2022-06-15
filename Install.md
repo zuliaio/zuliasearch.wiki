@@ -22,7 +22,7 @@ rm zulia-server-*.tar
 ln -s zulia-server-* zulia-server
 ```
 
-## Edit Zulia Properties
+## Edit Zulia Configuration
 Edit zulia-server/config/zulia.yaml
 
 ## Add node(s) and start node(s)
