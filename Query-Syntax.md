@@ -39,6 +39,9 @@ The following are some examples of field-prefixed clauses:
 * `title,abstract:(die AND hard)`
   * documents containing die AND hard in the title or abstract fields.
 
+* `*Title:(die AND hard)`
+  * documents containing die AND hard in an indexed field matching *Title, for example: shortTitle, longTitle
+
 ## Boolean operators and grouping
 
 You can combine clauses using Boolean AND, OR and NOT operators to form more complex expressions, for example:
