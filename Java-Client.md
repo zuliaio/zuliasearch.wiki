@@ -76,6 +76,8 @@ ZuliaWorkPool zuliaWorkPool = new ZuliaWorkPool(zuliaPoolConfig);
 
 ## Creating an Index
 
+
+### Basic Creation
 ```Groovy
 ClientIndexConfig indexConfig = new ClientIndexConfig().setIndexName("test").addDefaultSearchField("test");
 indexConfig.addFieldConfig(FieldConfigBuilder.createString("title").indexAs(DefaultAnalyzers.STANDARD));
@@ -83,20 +85,18 @@ indexConfig.addFieldConfig(FieldConfigBuilder.createString("issn").indexAs(Defau
 indexConfig.addFieldConfig(FieldConfigBuilder.createInt("an").index().sort());
 // createLong, createFloat, createDouble, createBool, createDate, createVector, createUnitVector is also available
 // or create(storedFieldName, fieldType)
+
 CreateIndex createIndex = new CreateIndex(indexConfig);
 zuliaWorkPool.createIndex(createIndex);
 ```
 
-* The number of shards and unique id field cannot be changed for the index once the index is created. Set number of shards to greater than or equal to the
-  maximum number of nodes possible in the cluster
-
+* Calling create index again will update index settings.  However, the number of shards cannot be changed for the index once the index is created. The number of shards can be greater than the number of nodes to future-proof index if using sharding.  Also see UpdateIndex for partial index setting updates.
+* Changing or adding analyzers for fields that are already indexed may require re-indexing for desired results.
 * Zulia supports indexes created from object annotations. For more info see section on [Object Persistence](#object-persistence--mapping).
 
-* Changing or adding analyzers for fields that are already indexed may require re-indexing for desired results.
+### Index Config Details
 
-## Index Config Details
-
-Full ClientIndexConfig settings are explained below:
+Full `ClientIndexConfig` settings are explained below:
 
 ```
 defaultSearchField - The field that is searched if no field is given to a query (missing query fields or direct fielded search)
@@ -143,17 +143,144 @@ TWO_TWO_SHINGLE - (n-grams)
 THREE_THREE_SHINGLE - (n-grams)
 ```
 
-Custom Analyzer
+### Custom Analyzer
 
 ```Groovy
 clientIndexConfig.addAnalyzerSetting("myAnalyzer", Tokenizer.WHITESPACE, Arrays.asList(Filter.ASCII_FOLDING, Filter.LOWERCASE), Similarity.BM25);
 clientIndexConfig.addFieldConfig(FieldConfigBuilder.create("abstract", FieldType.STRING).indexAs("myAnalyzer"));
 ```
 
+
+### Index Metadata
+```groovy
+clientIndexConfig.setMeta(new Document("category", "special").append("otherKey", 10));
+```
+
+## Update Index
+
+**To replace the entire index config use the `CreateIndex`command.  For partial updates use `UpdateIndex`**
+
+### Basic Usage
+```groovy
+UpdateIndex updateIndex = new UpdateIndex("someIndex");
+// ... any set of changes listed below (can change multiple things at once) 
+UpdateIndexResult updateIndexResult = zuliaWorkPool.updateIndex(updateIndex);
+// full index settings are returned after the change that can be accessed if needed
+IndexSettings fullIndexSettings = updateIndexResult.getFullIndexSettings();
+```
+
+### Numeric Settings
+```groovy
+UpdateIndex updateIndex = new UpdateIndex("someIndex");
+
+// selectivity call setXXX on the settings that you can to change
+// if set is not called there will be no changes to that setting 
+updateIndex.setIndexWeight(10);
+// ...
+zuliaWorkPool.updateIndex(updateIndex);
+```
+
+### Add/Change Field(s)
+```groovy
+UpdateIndex updateIndex = new UpdateIndex("someIndex");
+// if a field myField or otherField exists, it will be updated with these settings
+FieldConfigBuilder myField = FieldConfigBuilder.createString("myField").indexAs(DefaultAnalyzers.STANDARD).sort();
+FieldConfigBuilder otherField = FieldConfigBuilder.createString("otherField").indexAs(DefaultAnalyzers.LC_KEYWORD).sort();
+updateIndex.mergeFieldConfig(myField, otherField);
+zuliaWorkPool.updateIndex(updateIndex);
+```
+
+
+### Replace Fields
+```groovy
+UpdateIndex updateIndex = new UpdateIndex("someIndex");
+// replaces all fields with the two fields given
+FieldConfigBuilder myField = FieldConfigBuilder.createString("myField").indexAs(DefaultAnalyzers.STANDARD).sort();
+FieldConfigBuilder otherField = FieldConfigBuilder.createString("otherField").indexAs(DefaultAnalyzers.LC_KEYWORD).sort();
+updateIndex.replaceFieldConfig(myField, otherField);
+zuliaWorkPool.updateIndex(updateIndex);
+```
+
+### Remove Fields
+```groovy
+UpdateIndex updateIndex = new UpdateIndex("someIndex");
+// removes the stored field with name myField if it exists 
+updateIndex.removeFieldConfigByStoredName(List.of("myField"));
+zuliaWorkPool.updateIndex(updateIndex);
+```
+
+
+### Add/Change Custom Analyzers
+```groovy
+UpdateIndex updateIndex = new UpdateIndex("someIndex");
+// if an analyzer custom or mine exists, it will be updated with these settings, otherwise they are added
+ZuliaIndex.AnalyzerSettings custom = ZuliaIndex.AnalyzerSettings.newBuilder().setName("custom").addFilter(Filter.LOWERCASE).build();
+ZuliaIndex.AnalyzerSettings mine = ZuliaIndex.AnalyzerSettings.newBuilder().setName("mine").addFilter(Filter.LOWERCASE).addFilter(Filter.BRITISH_US)
+        .build();
+updateIndex.mergeAnalyzerSettings(custom, mine);
+```
+
+### Replace Custom Analyzers
+```groovy
+UpdateIndex updateIndex = new UpdateIndex("someIndex");
+// replaces all analyzers with the two custom analyzers given
+ZuliaIndex.AnalyzerSettings custom = ZuliaIndex.AnalyzerSettings.newBuilder().setName("custom").addFilter(Filter.LOWERCASE).build();
+ZuliaIndex.AnalyzerSettings mine = ZuliaIndex.AnalyzerSettings.newBuilder().setName("mine").addFilter(Filter.LOWERCASE).addFilter(Filter.BRITISH_US)
+        .build();
+updateIndex.replaceAnalyzerSettings(custom, mine);
+```
+
+### Remove Custom Analyzer
+```groovy
+UpdateIndex updateIndex = new UpdateIndex("someIndex");
+// removes the analyzer field with name myCustomOne if it exists
+updateIndex.removeAnalyzerSettingsByName(List.of("myCustomOne"));
+zuliaWorkPool.updateIndex(updateIndex);
+```
+
+### Add/Change Metadata
+```groovy
+UpdateIndex updateIndex = new UpdateIndex("someIndex");
+// replaces key someKey with value 5 and otherKey with value "a string" if they exist, otherwise add they to the metadata (putAll with new metadata)
+updateIndex.mergeMetadata(new Document().append("someKey", 5).append("otherKey", "a string"));
+zuliaWorkPool.updateIndex(updateIndex);
+```
+
+### Add/Change Metadata
+```groovy
+UpdateIndex updateIndex = new UpdateIndex("someIndex");
+// replaces key someKey with value 5 and otherKey with value "a string" if they exist, otherwise add they to the metadata (putAll with new metadata)
+updateIndex.mergeMetadata(new Document().append("someKey", 5).append("otherKey", "a string"));
+zuliaWorkPool.updateIndex(updateIndex);
+```
+
+### Replace Metadata
+```groovy
+UpdateIndex updateIndex = new UpdateIndex("someIndex");
+// replaces metadata document with the document below
+updateIndex.replaceMetadata(new Document().append("stuff", "for free"));
+zuliaWorkPool.updateIndex(updateIndex);
+```
+
+### Remove Metadata
+```groovy
+UpdateIndex updateIndex = new UpdateIndex("someIndex");
+// removes the keys below from the metadata object if they exist
+updateIndex.removeMetadataByKey(List.of("oneKey", "twoKey", "redKey", "blueKey"));
+zuliaWorkPool.updateIndex(updateIndex);
+```
+
 ## Delete Index
 
+### Basic Delete
 ```
 zuliaWorkPool.deleteIndex("myIndex");
+```
+
+### Delete Index and Associated Files 
+```groovy
+DeleteIndex deleteIndex = new DeleteIndex("myIndex").setDeleteAssociated(true);
+zuliaWorkPool.deleteIndex(deleteIndex);
 ```
 
 ## Storing / Indexing Documents
