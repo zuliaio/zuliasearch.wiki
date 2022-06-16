@@ -8,15 +8,19 @@ Zulia is a real-time distributed search and storage system. Zulia is designed to
 * Distributed
 * Pure Java
 * Open Source
+* Based on Lucene 9.x
 
 ## Zulia supports:
-* Sorting
-* Faceting
 * Searching multiple indexes with a single query
 * Storing associated files with the documents (images, pdfs, ...)
+* Sorting
+* Faceting
+* Vector Search
+* [[Rich Query Syntax|Query Syntax]]
 
-To learn more read
+## Learn more
 * [[Install|Install]]
 * [[Command Line Client|Command Line Client]]
 * [[Java Client|Java Client]]
 * [[Rest Client|Rest Client]]
+* [[Query Syntax|Query Syntax]]
