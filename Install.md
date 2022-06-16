@@ -1,3 +1,6 @@
+**Zulia requires Java 17 or greater**
+
+
 ## Download latest version and extract
 https://github.com/zuliaio/zuliasearch/releases
 ```
