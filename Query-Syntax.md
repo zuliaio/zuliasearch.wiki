@@ -110,6 +110,17 @@ Terms, quoted terms, term range expressions and grouped clauses can have a float
   * apply the boost to a sub-query.
 
 
+# Special character escaping
+Most search terms can be put in double quotes making special-character escaping not necessary. If the search term contains the quote character (or cannot be quoted for some reason), any character can be quoted with a backslash. For example:
+
+```
+\:\(quoted\+term\)\:
+```
+a single search term (quoted+term): with escape sequences. An alternative quoted form would be simpler:
+```
+":(quoted+term):"
+```
+
 ## Minimum-should-match constraint for Boolean disjunction groups
 A minimum-should-match operator can be applied to a disjunction Boolean query (a query with only "OR"-subclauses) and forces the query to match documents with at least the provided number of these subclauses. For example:
 
