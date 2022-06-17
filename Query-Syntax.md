@@ -55,6 +55,13 @@ You can combine clauses using Boolean AND, OR and NOT operators to form more com
 * `title:test AND NOT title:complete`
   * selects documents containing test and not containing complete in the title field.
 
+* `title:test AND -title:complete`
+  * same as above with alternate syntax
+  * *-* indicates NOT
+
+* `title:(-apple orange)`
+  * selects document with title without the word apple but with the word orange
+
 * `title:test AND (pass* OR fail*)`
   * grouping; use parentheses to specify the precedence of terms in a Boolean clause. Query will match documents containing test in the title field and a word starting with pass or fail in the default search fields.
 
@@ -62,10 +69,14 @@ You can combine clauses using Boolean AND, OR and NOT operators to form more com
   * if the default operator for the query is OR (default), documents containing any of *pass*, *fail* or *skip* in the title field.
   * if the default operator for the query is AND, documents containing all of *pass*, *fail* or *skip* in the title field.
 
-* `title:(+test +"result unknown")`
+* `title:(+test +result unknown)`
   * *+* indicates or phrase is required 
   * if the default operator for the query is OR (default), documents containing both *test* and *result* in the title field.  The *unknown* term will be used for scoring
   * if the default operator for the query is AND, the + for required does not change the query and gives documents containing both *test*, *result*, and *unknown* in the title field.
+
+
+
+
 
 Note the Boolean operators must be written in all caps, otherwise they are parsed as regular terms.
 
