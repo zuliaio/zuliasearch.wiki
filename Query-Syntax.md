@@ -44,6 +44,15 @@ The following are some examples of field-prefixed clauses:
 
 ## Boolean operators and grouping
 
+The default operator can be set on a query and defaults to OR.  Any terms or clauses that are not joined with an explicit boolean operator are joined with the default.
+
+* `Spain Germany`
+   * with Default Operator OR --> `Spain OR Germany`
+   * with Default Operator AND --> `Spain AND Germany`
+* `title:(news entertainment)`
+  * with Default Operator OR --> `title:(news OR entertainment)`
+  * with Default Operator AND --> `title:(news AND entertainment)` 
+
 You can combine clauses using Boolean AND, OR and NOT operators to form more complex expressions, for example:
 
 * `test AND results`
