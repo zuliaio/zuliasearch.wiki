@@ -46,6 +46,8 @@ The following are some examples of field-prefixed clauses:
 
 The default operator can be set on a query and defaults to OR.  Any terms or clauses that are not joined with an explicit boolean operator are joined with the default.
 
+NOTE: The boolean operators in Lucene do not use the normal precedence rules without so parentheses so please use parentheses when using multiple boolean operators.
+
 * `Spain Germany`
    * with Default Operator OR --> `Spain OR Germany`
    * with Default Operator AND --> `Spain AND Germany`
