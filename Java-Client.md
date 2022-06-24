@@ -451,8 +451,8 @@ SearchResult searchResult = zuliaWorkPool.search(search);
 long totalHits = searchResult.getTotalHits();
 
 System.out.println("Found <" + totalHits + "> hits");
-for (ZuliaQuery.ScoredResult sr : searchResult.getResults()) {
-    System.out.println("Matching document <" + sr.getUniqueId() + "> with score <" + sr.getScore() + ">");
+for (CompleteResult completeResult : searchResult.getCompleteResults()) {
+    System.out.println("Matching document <" + completeResult.getUniqueId() + "> with score <" + completeResult.getScore() + ">");
 }
 ```
 
@@ -485,9 +485,9 @@ SearchResult searchResult = zuliaWorkPool.search(search);
 long totalHits = searchResult.getTotalHits();
 
 System.out.println("Found <" + totalHits + "> hits");
-for (ZuliaQuery.ScoredResult sr : searchResult.getResults()) {
-    Document doc = ResultHelper.getDocumentFromScoredResult(sr);
-    System.out.println("Matching document <" + sr.getUniqueId() + "> with score <" + sr.getScore() + "> from index <" + sr.getIndexName() + ">");
+for (CompleteResult completeResult : searchResult.getCompleteResults()) {
+    Document doc = completeResult.getDocument();
+    System.out.println("Matching document <" + completeResult.getUniqueId() + "> with score <" + completeResult.getScore() + "> from index <" + completeResult.getIndexName() + ">");
     System.out.println(" full document <" + doc + ">");
 }
 ```
@@ -707,8 +707,10 @@ zuliaWorkPool.searchAll(search, searchResult -> {
     }
 
     // variation 3b - when score is needed, searching multiple indexes and index name is needed, or fetch type is NONE/META
-    for (ZuliaQuery.ScoredResult result : searchResult.getResults()) {
-
+    for (CompleteResult result : searchResult.getCompleteResults()) {
+        System.out.println("Result for <" + result.getIndexName() + "> with score <" + result.getScore() + ">");
+        //if fetch type is FULL
+        Document document = result.getDocument();
     }
 });
 ```
