@@ -534,6 +534,22 @@ Search search = new Search("myIndexName").setAmount(100);
 search.addQuery(new ScoredQuery("lung cancer").addQueryFields("title*", "abstract").setDefaultOperator(ZuliaQuery.Query.Operator.AND));
 ```
 
+#### Highlighting
+```groovy
+Search search = new Search("myIndexName").setAmount(100);
+search.addQuery(new ScoredQuery("lung cancer").addQueryFields("title").setDefaultOperator(ZuliaQuery.Query.Operator.AND));
+
+//can optionally set pre and post tag for the the highlight and set the number of fragments on the Highlight object
+search.addHighlight(new Highlight("title"));
+
+SearchResult searchResult = zuliaWorkPool.search(search);
+
+for (CompleteResult completeResult : searchResult.getCompleteResults()) {
+    Document document = completeResult.getDocument();
+    List<String> titleHighlightsForDoc = completeResult.getHighlightsForField("title");
+}
+```
+
 ### Filter Queries
 
 Filter queries are the same as scored queries except they do not require the search engine to compute a score. They should be used in cases where a sort is
