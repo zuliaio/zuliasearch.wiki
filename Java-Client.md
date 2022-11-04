@@ -156,6 +156,14 @@ clientIndexConfig.addFieldConfig(FieldConfigBuilder.create("abstract", FieldType
 clientIndexConfig.setMeta(new Document("category", "special").append("otherKey", 10));
 ```
 
+### Warmed Searches
+```
+Search search1 = new Search("someIndex").addQuery(new FilterQuery("the best query")).setSearchLabel("custom");
+Search search2 = new Search("someIndex").addQuery(new FilterQuery("the worst query")).setSearchLabel("mine");
+clientIndexConfig.addWarmingSearch(search1);
+clientIndexConfig.addWarmingSearch(search2);
+```
+
 ## Update Index
 
 **To replace the entire index config use the `CreateIndex`command.  For partial updates use `UpdateIndex`**
