@@ -584,6 +584,14 @@ SearchResult searchResult = zuliaWorkPool.search(search);
 ```
 
 
+### Numeric Set Queries
+Optimized search for many numeric terms
+```groovy
+Search search = new Search("myIndexName").setAmount(100);
+//search for values 1, 5, 7, 9 in the field intField
+search.addQuery(new NumericSetQuery("intField").addValues(1, 5, 7, 9));
+```
+
 ### Vector Queries
 
 #### Vector Indexing and Basic Queries
