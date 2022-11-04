@@ -238,6 +238,33 @@ updateIndex.removeAnalyzerSettingsByName(List.of("myCustomOne"));
 zuliaWorkPool.updateIndex(updateIndex);
 ```
 
+### Add/Change Warmed Searches
+```groovy
+UpdateIndex updateIndex = new UpdateIndex("someIndex");
+// if a warmed search with search label custom or mine exists, it will be updated with these settings, otherwise they are added
+Search search1 = new Search("someIndex").addQuery(new FilterQuery("the best query")).setSearchLabel("custom");
+Search search2 = new Search("someIndex").addQuery(new FilterQuery("the worst query")).setSearchLabel("mine");
+updateIndex.mergeWarmingSearches(search1, search2);
+```
+
+### Replace Warmed Searches
+```groovy
+UpdateIndex updateIndex = new UpdateIndex("someIndex");
+// replaces all warmed searches with the given warmed searches
+Search search1 = new Search("someIndex").addQuery(new FilterQuery("some stuff")).setSearchLabel("the best label");
+Search search2 = new Search("someIndex").addQuery(new FilterQuery("more stuff")).setSearchLabel("the good label");
+updateIndex.replaceWarmingSearches(search1, search2);
+```
+
+### Remove Warmed Search
+```groovy
+UpdateIndex updateIndex = new UpdateIndex("someIndex");
+// removes the warmed search with search label myCustomOne if it exists
+updateIndex.removeWarmingSearchesByLabel(List.of("myCustomOne"));
+zuliaWorkPool.updateIndex(updateIndex);
+```
+
+
 ### Add/Change Metadata
 ```groovy
 UpdateIndex updateIndex = new UpdateIndex("someIndex");
