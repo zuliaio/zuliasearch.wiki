@@ -508,6 +508,17 @@ for (Document document : searchResult.getDocuments()) {
 }
 ```
 
+### Caching
+```Groovy
+// make sure this search stays in the query cache until the index is changed or zulia is restarted
+Search search = new Search("myIndexName").setAmount(10);
+search.addQuery(new ScoredQuery("issn:1234-1234 AND title:special"));
+search.setPinToCache(true);
+
+// Alternatively can force search to not be cached.  Searches that return more results than shardQueryCacheMaxAmount are not cached regardless
+search.setDontCache(true);
+```
+
 ### Search Multiple Indexes
 
 ```Groovy
