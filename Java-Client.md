@@ -614,6 +614,18 @@ search.addQuery(new FilterQuery("journal:Nature").exclude());
 SearchResult searchResult = zuliaWorkPool.search(search);
 ```
 
+### Filter Query Helpers
+```groovy
+Search search = new Search("myIndexName");
+// Search for pub years in range [2015, 2020]
+search.addQuery(FilterFactory.rangeInt("pubYear").setRange(2015, 2020));
+
+search = new Search("myIndexName");
+// Search for pubs for any year before 2020
+search.addQuery(FilterFactory.rangeInt("pubYear").setMaxValue(2020).setEndpointBehavior(RangeBehavior.EXCLUSIVE));
+
+```
+
 
 ### Term Queries
 Optimized search for many terms.  Terms given are not analyzed, so they must match exactly what is in the search engine.
@@ -701,12 +713,38 @@ for (ZuliaQuery.FacetCount fc : searchResult.getFacetCounts("issn")) {
 
 ### Numeric Stat
 ```Groovy
-// show number of values, number of documents, min, max, and sum for field pubYear 
+// show number of values, number of documents, min, max, and sum for field pubYear
 // normally is combined with a FilterQuery or ScoredQuery to count a set of results
 Search search = new Search("myIndexName").setAmount(100);
-search.addStat(new NumericStat("pubYear")); 
+search.addStat(new NumericStat("pubYear"));
 SearchResult searchResult = zuliaWorkPool.search(search);
+ZuliaQuery.FacetStats pyFieldStat = searchResult.getNumericFieldStat("pubYear");
+System.out.println(pyFieldStat.getMin()); // minimum value for the field
+System.out.println(pyFieldStat.getMax()); // maximum value for the field
+System.out.println(pyFieldStat.getSum()); // sum of the values for the field, use one of the counts below for the average/mean
+System.out.println(pyFieldStat.getDocCount()); // count of documents with the field not null
+System.out.println(pyFieldStat.getAllDocCount()); // count of documents matched by the query
+System.out.println(pyFieldStat.getValueCount()); // count of total number of values in the field (equal to document count except for multivalued fields)
 
+```
+
+### Numeric Stat with Percentiles
+```Groovy
+List<Double> percentiles = List.of(
+	0.0,  // 0th percentile (min) - can be retrieved without percentiles
+	0.25, // 25th percentile
+	0.50, // median
+	0.75, // 75th percentile
+	1.0   // 100th percentile (max) - can be retrieved without percentiles
+);
+
+Search search = new Search("myIndexName");
+// Get the requested percentiles within 1% of their true value
+search.addStat(new NumericStat("pubYear").setPercentiles(percentiles).setPercentilePrecision(0.01));
+SearchResult searchResult = zuliaWorkPool.search(search);
+for (ZuliaQuery.Percentile percentile : searchResult.getNumericFieldStat("pubYear").getPercentilesList()) {
+	System.out.println(percentile.getPoint() + " -> " + percentile.getValue());
+}
 ```
 
 ### Stat Facet
@@ -715,6 +753,35 @@ SearchResult searchResult = zuliaWorkPool.search(search);
 Search search = new Search("myIndexName").setAmount(100);
 search.addStat(new StatFacet("authorCount", "journalName"));
 SearchResult searchResult = zuliaWorkPool.search(search);
+
+// journals ordered by the sum of author count
+List<ZuliaQuery.FacetStats> authorCountForJournalName = searchResult.getFacetFieldStat("authorCount", "journalName");
+for (ZuliaQuery.FacetStats journalStats : authorCountForJournalName) {
+    System.out.println(journalStats.getFacet()); // the journal
+    System.out.println(journalStats.getMin()); // minimum value of author count for journal 
+    System.out.println(journalStats.getMax()); // maximum value of author count for journal
+    System.out.println(journalStats.getSum()); // sum of the values of author count for journal, use counts below for average/mean
+    System.out.println(journalStats.getDocCount()); // count of documents for the journal where the author count not null
+    System.out.println(journalStats.getAllDocCount()); // count of documents for the journal
+    System.out.println(journalStats.getValueCount()); // count of total number of values of author count for the journal (equal to document count except for multivalued fields)
+}
+```
+
+### Stat Facet Percentiles
+```groovy
+//get the 25th percentile, median, and 75th percentile of author count for the journal names
+Search search = new Search("myIndexName").setAmount(100);
+search.addStat(new StatFacet("authorCount", "journalName").setPercentiles(List.of(0.25, 0.5, 0.75)).setPercentilePrecision(0.01));
+SearchResult searchResult = zuliaWorkPool.search(search);
+
+// journals ordered by the sum of author count
+List<ZuliaQuery.FacetStats> authorCountForJournalName = searchResult.getFacetFieldStat("authorCount", "journalName");
+for (ZuliaQuery.FacetStats journalStats : authorCountForJournalName) {
+    for (ZuliaQuery.Percentile percentile : journalStats.getPercentilesList()) {
+        System.out.println(percentile.getPoint() + " -> " + percentile.getValue());
+    }
+    // journalStats also will have facet, min, max, sum, and counts as other example
+}
 ```
 
 ### Drilling Down Facets
