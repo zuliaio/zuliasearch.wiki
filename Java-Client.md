@@ -12,8 +12,8 @@ repositories {
 
 
 dependencies {
-    implementation 'io.zulia:zulia-client:2.5.2'
-    implementation 'org.mongodb:mongodb-driver-sync:4.5.0'
+    implementation 'io.zulia:zulia-client:2.7.1'
+    implementation 'org.mongodb:mongodb-driver-sync:4.7.2'
 }
 ```
 
