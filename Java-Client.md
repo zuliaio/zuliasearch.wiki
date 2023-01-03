@@ -12,8 +12,8 @@ repositories {
 
 
 dependencies {
-    implementation 'io.zulia:zulia-client:2.7.1'
-    implementation 'org.mongodb:mongodb-driver-sync:4.7.2'
+    implementation 'io.zulia:zulia-client:2.7.6'
+    implementation 'org.mongodb:mongodb-driver-sync:4.8.1'
 }
 ```
 
@@ -30,12 +30,12 @@ dependencies {
   <dependency>
       <groupId>io.zulia</groupId>
       <artifactId>zulia-client</artifactId>
-      <version>2.5.2</version>
+      <version>2.7.6</version>
   </dependency>
   <dependency>
       <groupId>org.mongodb</groupId>
       <artifactId>mongodb-driver-sync</artifactId>
-      <version>4.5.0</version>
+      <version>4.8.1</version>
   </dependency>
 </dependencies>
 ```
@@ -614,15 +614,56 @@ search.addQuery(new FilterQuery("journal:Nature").exclude());
 SearchResult searchResult = zuliaWorkPool.search(search);
 ```
 
-### Filter Query Helpers
+### Query Helpers
+
+#### FilterFactory for numerics
 ```groovy
-Search search = new Search("myIndexName");
+
+search = new Search("myIndexName");
 // Search for pub years in range [2015, 2020]
 search.addQuery(FilterFactory.rangeInt("pubYear").setRange(2015, 2020));
 
 search = new Search("myIndexName");
 // Search for pubs for any year before 2020
 search.addQuery(FilterFactory.rangeInt("pubYear").setMaxValue(2020).setEndpointBehavior(RangeBehavior.EXCLUSIVE));
+```
+
+#### Values for tokens
+```groovy
+String query;
+
+// (a OR b)
+query = Values.any().of("a", "b").asString();
+
+// ("slow cat" OR "Pink Shirt")
+query = Values.any().of("slow cat", "Pink Shirt").asString();
+
+// ("slow cat" OR "Pink Shirt")
+Function<String, String> quoteAndTrim = s -> Values.VALUE_QUOTER.apply(s).trim(); // Values.VALUE_QUOTER is default value handler
+query = Values.all().valueHandler(quoteAndTrim).of("   slow cat   ", "   Pink Shirt ").asString();
+
+// title,abstract:(a OR b)
+query = Values.any().of("a", "b").withFields("title", "abstract").asString();
+
+// -title,abstract:(a OR b OR c)
+query = Values.any().of("a", "b", "c").withFields("title", "abstract").exclude().asString();
+
+// title,abstract:(\"fast dog\" OR b OR c)~2
+query = Values.atLeast(2).of("fast dog", "b", "c").withFields("title", "abstract").asString();
+
+
+
+// -title,abstract:(a OR b OR c)~2
+query = Values.atLeast(2).of("a", "b", "c").withFields("title", "abstract").exclude().asString();
+
+FilterQuery fq;
+// fq = new FilterQuery("\"fast dog\" b c").setDefaultOperator(ZuliaQuery.Query.Operator.OR).exclude().addQueryFields("title", "abstract").setMinShouldMatch(2)
+fq = Values.atLeast(2).of("fast dog", "b", "c").withFields("title", "abstract").exclude().asFilterQuery();
+
+ScoredQuery sq;
+// sq = new ScoredQuery("\"slow cat\" b c").setDefaultOperator(ZuliaQuery.Query.Operator.OR).addQueryFields("title", "abstract").setMinShouldMatch(2);
+sq = Values.atLeast(2).of("slow cat", "b", "c").withFields("title", "abstract").asScoredQuery();
+
 
 ```
 
