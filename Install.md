@@ -37,6 +37,7 @@ cd zulia-server/bin
 
 # systemd script and future maintenance
 ## Create systemd and environment file script
+**_CHANGE User and Group to users that can write the directory given in zulia.yaml_**
 ```bash
 nano /etc/default/zulia
 
