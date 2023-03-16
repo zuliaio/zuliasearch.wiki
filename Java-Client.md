@@ -635,8 +635,8 @@ String query;
 // (a OR b)
 query = Values.any().of("a", "b").asString();
 
-// ("slow cat" OR "Pink Shirt")
-query = Values.any().of("slow cat", "Pink Shirt").asString();
+" slow cat" AND "pink shirt"
+query = Values.all().valueHandlerChain(List.of(String::toLowerCase, Values.VALUE_QUOTER)).of("slow cat", "Pink Shirt").asString();
 
 // ("slow cat" OR "Pink Shirt")
 Function<String, String> quoteAndTrim = s -> Values.VALUE_QUOTER.apply(s).trim(); // Values.VALUE_QUOTER is default value handler
