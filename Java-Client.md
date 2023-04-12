@@ -12,8 +12,8 @@ repositories {
 
 
 dependencies {
-    implementation 'io.zulia:zulia-client:2.7.6'
-    implementation 'org.mongodb:mongodb-driver-sync:4.8.1'
+    implementation 'io.zulia:zulia-client:3.0.0'
+    implementation 'org.mongodb:mongodb-driver-sync:4.9.1'
 }
 ```
 
@@ -30,12 +30,12 @@ dependencies {
   <dependency>
       <groupId>io.zulia</groupId>
       <artifactId>zulia-client</artifactId>
-      <version>2.7.6</version>
+      <version>3.0.0</version>
   </dependency>
   <dependency>
       <groupId>org.mongodb</groupId>
       <artifactId>mongodb-driver-sync</artifactId>
-      <version>4.8.1</version>
+      <version>4.9.1</version>
   </dependency>
 </dependencies>
 ```
