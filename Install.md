@@ -1,4 +1,4 @@
-**Zulia requires Java 17 or greater**
+**Zulia requires Java 17 or greater.  Lucene has special optimizations for Java 19, 20, and 21 so JDK greater than 19 is recommended**
 
 
 ## Download latest version and extract
