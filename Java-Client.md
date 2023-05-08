@@ -166,7 +166,7 @@ clientIndexConfig.addWarmingSearch(search2);
 
 ### Field Mapping
 ```groovy
-		clientIndexConfig.addFieldMapping(new FieldMapping("title").addMappedFields("longTitle","shortTitle"));
+clientIndexConfig.addFieldMapping(new FieldMapping("title").addMappedFields("longTitle","shortTitle"));
 clientIndexConfig.addFieldMapping(new FieldMapping("category").addMappedFields("category-*"));
 clientIndexConfig.addFieldMapping(new FieldMapping("rating").addMappedFields("otherRating").includeSelf());
 ```
