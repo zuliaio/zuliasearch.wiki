@@ -164,6 +164,13 @@ clientIndexConfig.addWarmingSearch(search1);
 clientIndexConfig.addWarmingSearch(search2);
 ```
 
+### Field Mapping
+```groovy
+		clientIndexConfig.addFieldMapping(new FieldMapping("title").addMappedFields("longTitle","shortTitle"));
+clientIndexConfig.addFieldMapping(new FieldMapping("category").addMappedFields("category-*"));
+clientIndexConfig.addFieldMapping(new FieldMapping("rating").addMappedFields("otherRating").includeSelf());
+```
+
 ## Update Index
 
 **To replace the entire index config use the `CreateIndex`command.  For partial updates use `UpdateIndex`**
@@ -281,13 +288,6 @@ updateIndex.mergeMetadata(new Document().append("someKey", 5).append("otherKey",
 zuliaWorkPool.updateIndex(updateIndex);
 ```
 
-### Add/Change Metadata
-```groovy
-UpdateIndex updateIndex = new UpdateIndex("someIndex");
-// replaces key someKey with value 5 and otherKey with value "a string" if they exist, otherwise add they to the metadata (putAll with new metadata)
-updateIndex.mergeMetadata(new Document().append("someKey", 5).append("otherKey", "a string"));
-zuliaWorkPool.updateIndex(updateIndex);
-```
 
 ### Replace Metadata
 ```groovy
@@ -302,6 +302,33 @@ zuliaWorkPool.updateIndex(updateIndex);
 UpdateIndex updateIndex = new UpdateIndex("someIndex");
 // removes the keys below from the metadata object if they exist
 updateIndex.removeMetadataByKey(List.of("oneKey", "twoKey", "redKey", "blueKey"));
+zuliaWorkPool.updateIndex(updateIndex);
+```
+
+
+### Add/Change Field Mapping
+```groovy
+UpdateIndex updateIndex = new UpdateIndex("someIndex");
+// if a field mapping with alias test1 or test2 exists, it will be updated with these mappings, otherwise they are added
+FieldMappingBuilder test1 = new FieldMapping("test1").addMappedFields("field1", "field2");
+FieldMappingBuilder test2 = new FieldMapping("test2").addMappedFields("field3", "fieldPattern4*").includeSelf();
+updateIndex.mergeFieldMapping(test1, test2);
+```
+
+### Replace Field Mapping
+```groovy
+UpdateIndex updateIndex = new UpdateIndex("someIndex");
+// replaces all field mappings with the two field mappings given
+FieldMappingBuilder special = new FieldMapping("special").addMappedFields("specialist", "specialThings").includeSelf();
+FieldMappingBuilder custom = new FieldMapping("custom").addMappedFields("custom*");
+updateIndex.replaceFieldMapping(special, custom);
+```
+
+### Remove Field Mapping
+```groovy
+UpdateIndex updateIndex = new UpdateIndex("someIndex");
+// removes the field mapping with alias special if it exists
+updateIndex.removeFieldMappingByAlias("special");
 zuliaWorkPool.updateIndex(updateIndex);
 ```
 
