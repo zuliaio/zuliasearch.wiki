@@ -6,7 +6,7 @@ Zulia is a real-time distributed search and storage system. Zulia is designed to
 ## Zulia is:
 * Realtime
 * Distributed
-* Pure Java with [[rich java client|Java-Client]
+* Pure Java with [[rich java client|Java-Client]]
 * Open Source
 * Based on Lucene 9.x
 
