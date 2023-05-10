@@ -15,7 +15,7 @@ Zulia is a real-time distributed search and storage system. Zulia is designed to
 * Storing associated files with the documents (images, pdfs, ...)
 * [[Sorting|Java-Client#sorting]]
 * [[Facet Counts|Java-Client#count-facets]]
-* [[Statistics|Java-Client#numeric-stat]] and []Facet Statistics|Java-Client#stat-facet]]
+* [[Statistics|Java-Client#numeric-stat]] and [[Facet Statistics|Java-Client#stat-facet]]
 * [[Vector Search|Java Client#Vector Queries]]
 * [[Rich Query Syntax|Query Syntax]]
 
