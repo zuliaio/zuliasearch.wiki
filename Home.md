@@ -12,7 +12,7 @@ Zulia is a real-time distributed search and storage system. Zulia is designed to
 
 ## Zulia supports:
 * [[Searching multiple indexes with a single query|Java-Client#search-multiple-indexes]]
-* Storing associated files with the documents (images, pdfs, ...)
+* [[Storing associated files with the documents (images, pdfs, ...)|Java-Client#storing-associated-documents]]
 * [[Sorting|Java-Client#sorting]]
 * [[Facet Counts|Java-Client#count-facets]]
 * [[Statistics|Java-Client#numeric-stat]] and [[Facet Statistics|Java-Client#stat-facet]]
