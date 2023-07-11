@@ -130,7 +130,6 @@ VECTOR
 ```
 
 These built-in Analyzers are available (DefaultAnalyzers)
-
 ```
 KEYWORD - Field is searched as one token
 LC_KEYWORD - Field is searched as one token in lowercase (case insenstive, use for wildcard searches)
@@ -144,12 +143,48 @@ THREE_THREE_SHINGLE - (n-grams)
 ```
 
 ### Custom Analyzer
-
+Custom analyzers are a combination of a tokenizer and an ordered list of filters
 ```Groovy
+// define a custom analyzer in for the index
 clientIndexConfig.addAnalyzerSetting("myAnalyzer", Tokenizer.WHITESPACE, Arrays.asList(Filter.ASCII_FOLDING, Filter.LOWERCASE), Similarity.BM25);
+// reference a custom analyzer for a field
 clientIndexConfig.addFieldConfig(FieldConfigBuilder.create("abstract", FieldType.STRING).indexAs("myAnalyzer"));
 ```
 
+These tokenizers are available:
+```
+STANDARD   - Word Break rules from the Unicode Text Segmentation algorithm as specified in Unicode Standard Annex #29.
+KEYWORD    - Treat entire field as a single token
+WHITESPACE - A tokenizer that divides text at whitespace characters as defined by Character.isWhitespace(int).
+```
+The corresponding Lucene classes are StandardTokenizer, KeywordTokenizer, and WhitespaceTokenizer. 
+
+These filters are available
+```
+LOWERCASE - Lowercase text
+UPPERCASE - Uppercase text
+STOPWORDS - Removes stop words based on defaults below or loads from a file %user.home%/.zulia/stopwords.txt
+          - Default stopwords - a, an, and, are, as, at, be, but, by, for, if, in, into, is,
+                                it, no, not, of, on, or, such, that, the, their, then, there,
+                                these, they, this, to, was, will, with
+ASCII_FOLDING - Converts alphabetic, numeric, and symbolic Unicode characters which are not
+                in the first 127 ASCII characters (the "Basic Latin" Unicode block) into their ASCII equivalents, if one exists.
+KSTEM - high-performance kstem filter for english
+ENGLISH_MIN_STEM - Minimal plural stemmer for English
+SNOWBALL_STEM - english snowball from org.tartarus.snowball.ext.EnglishStemmer
+ENGLISH_POSSESSIVE - removes possessives (trailing 's) from words.
+MINHASH - Generate min hash tokens from an incoming stream of tokens. The incoming tokens would typically be 5 word shingles.
+TWO_TWO_SHINGLE - Creates 2 word shingles
+THREE_THREE_SHINGLE - Creates 3 word shingles
+FOUR_FOUR_SHINGLE - Creates 4 word shingles
+FIVE_FIVE_SHINGLE - Creates 5 word shingles
+BRITISH_US - Normalizes british spellings to US english equilavent (i.e. colour to color)
+CONCAT_ALL - 
+CASE_PROTECTED_WORDS - Protects the cases of certain words to make them case senstive (work in progress)
+```
+Notes:
+* See Lucene's ASCIIFoldingFilter, EnglishMinimalStemFilter, EnglishPossessiveFilter, KStemFilter, MinHashFilterFactory, LowerCaseFilter, ShingleFilter, SnowballFilter, StopFilter, UpperCaseFilter, and WordDelimiterGraphFilter for more information
+* Submit an issue for additional filters needed
 
 ### Index Metadata
 ```groovy
