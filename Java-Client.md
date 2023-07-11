@@ -179,7 +179,7 @@ THREE_THREE_SHINGLE - Creates 3 word shingles
 FOUR_FOUR_SHINGLE - Creates 4 word shingles
 FIVE_FIVE_SHINGLE - Creates 5 word shingles
 BRITISH_US - Normalizes british spellings to US english equilavent (i.e. colour to color)
-CONCAT_ALL - 
+CONCAT_ALL - Can be used with the whitespace tokenizer to combine words like wi-fi into wifi, see Lucene's WordDelimiterGraphFilter
 CASE_PROTECTED_WORDS - Protects the cases of certain words to make them case senstive (work in progress)
 ```
 Notes:
