@@ -80,7 +80,7 @@ http://localhost:32192/indexes
 
 ### Index Schema Rest
 ```
-http://localhost:32192/indexes
+http://localhost:32192/index?index=someIndex
 ```
 
 ## Nodes Rest
