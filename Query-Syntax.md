@@ -104,6 +104,9 @@ To search for ranges of textual or numeric values, use square or curly brackets,
 * `score:{2.5 TO *]`
   * one-sided range; selects documents whose score field is larger than 2.5.
 
+* `score>3.0 AND score<=5.0`
+   * alternative syntax for ranges; select document whose score is greater 3.0 and less than or equal to 5.0
+
 * `pubDate:[2022-01-01 TO 2022-02-01]`
   * Date range example
   
