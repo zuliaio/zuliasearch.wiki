@@ -746,6 +746,35 @@ SearchResult searchResult = zuliaWorkPool.search(search);
 ```
 
 
+### Score Functions
+Score functions modify the relevance score using mathematical expressions that can reference `zuliaScore` (the baseline text relevance score) and any sortable numeric or date field. See [[Query-Syntax#Score-Functions]] for the full list of available functions.
+
+```groovy
+// Boost results by a popularity field
+Search search = new Search("myIndexName").setAmount(100);
+search.addQuery(new ScoredQuery("title:cats").setScoreFunction("zuliaScore * popularity"));
+SearchResult searchResult = zuliaWorkPool.search(search);
+```
+
+```groovy
+// Incorporate PageRank with logarithmic dampening
+Search search = new Search("myIndexName").setAmount(100);
+search.addQuery(new ScoredQuery("title:cats").setScoreFunction("zuliaScore * (1 + ln(pageRank))"));
+```
+
+```groovy
+// Complex expression combining multiple fields
+Search search = new Search("myIndexName").setAmount(100);
+search.addQuery(new ScoredQuery("title:cats").setScoreFunction("zuliaScore * (sqrt(popularity) + pageRank)"));
+```
+
+```groovy
+// Score function with a SHOULD query (boosts matching docs without requiring a match)
+Search search = new Search("myIndexName").setAmount(100);
+search.addQuery(new ScoredQuery("*:*")); // match all
+search.addQuery(new ScoredQuery("title:cats", false).setScoreFunction("zuliaScore * popularity"));
+```
+
 ### Numeric Set Queries
 Optimized search for many numeric terms
 ```groovy

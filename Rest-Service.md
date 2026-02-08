@@ -63,6 +63,19 @@ http://localhost:32192/query?index=pubs&q=*:*&fq=title:cancer&rows=10
 http://localhost:32192/query?index=pubs&q=*:*&fqJson={q:"cancer diabetes genes",defaultOp:OR,mm=2,qf=["title","abstract"]}&rows=10
 ```
 
+### Score Function Query
+Score functions are passed via the `qJson` parameter using the protobuf JSON format:
+```
+http://localhost:32192/query?index=pubs&rows=10&qJson={"queryType":"SCORE_MUST","q":"title:gene","scoreFunction":"zuliaScore * popularity"}
+```
+
+Multiple query clauses can be combined using multiple `qJson` parameters:
+```
+http://localhost:32192/query?index=pubs&rows=10&qJson={"queryType":"SCORE_MUST","q":"title:gene","qf":["title"],"scoreFunction":"zuliaScore * (1 + ln(pageRank))"}&qJson={"queryType":"FILTER","q":"year:[2020 TO *]"}
+```
+
+See [[Query-Syntax#Score-Functions]] for the full expression reference.
+
 ### Batch request
 ```
 http://localhost:32192/query?&index=pubs&q=title:gene&rows=10&batch=true&batchSize=1000

@@ -230,3 +230,43 @@ They can be done as a separate query since 1.7.35 (TermQuery in Java) and inline
 ## Notes
 * Fields indexed with the name `zl` (not recommended) can be searched by setting zl as one of the default search fields but not by simply prefixing the query with the field name.  To use prefix a term or term grouping, use the multi field syntax with a blank additional field like `zl,:someTerm`.
 
+
+# Score Functions
+
+Score functions allow you to modify the relevance score of matching documents using mathematical expressions. This is useful for incorporating document-level signals like popularity, recency, or quality ratings into the ranking.
+
+## Available Variables
+
+* `zuliaScore` - The baseline Lucene text relevance score (BM25 by default)
+* Any numeric or date field that is configured with `.sort()` in the index config
+
+Supported field types for score function variables: `NUMERIC_INT`, `NUMERIC_LONG`, `NUMERIC_FLOAT`, `NUMERIC_DOUBLE`, `DATE`
+
+## Available Functions
+
+Standard arithmetic operators (`+`, `-`, `*`, `/`, `%`) and the following math functions:
+
+* `sqrt(x)` - Square root
+* `ln(x)` - Natural logarithm
+* `log(x)` - Logarithm base 10
+* `abs(x)` - Absolute value
+* `max(a, b)` - Maximum of two values
+* `min(a, b)` - Minimum of two values
+* `pow(a, b)` - Power (a raised to the power b)
+
+## Examples
+
+* `zuliaScore * 2` - Double the text relevance score
+* `zuliaScore * popularity` - Multiply text relevance by a popularity field
+* `zuliaScore * (1 + ln(pageRank))` - Incorporate a PageRank-like signal with logarithmic dampening
+* `zuliaScore * max(boost, 2)` - Use a boost field with a minimum value of 2
+* `zuliaScore * (sqrt(popularity) + pageRank)` - Combine multiple fields
+* `zuliaScore / (1 + popularity)` - Invert ranking (favor low popularity)
+* `publishDate` - Rank purely by date (epoch milliseconds, most recent first)
+
+## Notes
+* Fields referenced in a score function must be configured as sortable numeric or date fields in the index config. Referencing an unknown or non-numeric field will result in an error.
+* For multivalued fields, the **minimum value** is used in the score function calculation.
+* Score functions are evaluated at query time for each matching document. The expression is compiled using Lucene's expression compiler.
+* Score functions work with both MUST (default) and SHOULD scored queries. See the [[Java-Client]] for API usage.
+
