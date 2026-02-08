@@ -1,14 +1,14 @@
-**Zulia requires Java 17 or greater.  Lucene has special optimizations for Java 19, 20, and 21 so JDK greater than 19 is recommended**
+**Zulia requires Java 21 or greater.  Tested on Java 21 and Java 25.  Lucene 10.x has special optimizations for Java 21+.**
 
 
 ## Download latest version and extract
 https://github.com/zuliaio/zuliasearch/releases
 ```
 cd YOUR_INSTALL_DIR
-wget https://github.com/zuliaio/zuliasearch/releases/download/3.4.6/zulia-server-3.4.6.tar
-tar xvf zulia-server-3.4.6.tar
-rm zulia-server-3.4.6.tar
-ln -s zulia-server-3.4.6 zulia-server
+wget https://github.com/zuliaio/zuliasearch/releases/download/4.10.1/zulia-server-4.10.1.tar
+tar xvf zulia-server-4.10.1.tar
+rm zulia-server-4.10.1.tar
+ln -s zulia-server-4.10.1 zulia-server
 ```
 
 ## OR Compile latest from code
