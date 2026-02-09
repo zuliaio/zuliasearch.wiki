@@ -26,6 +26,7 @@ Zulia is a real-time distributed search and storage system. Zulia is designed to
 * [[Rest Service|Rest Service]]
 * [[Query Syntax|Query Syntax]]
 * [[Testing|Testing]]
+* [[Data Library|Data-Library]]
 
 
 ## Requirements
