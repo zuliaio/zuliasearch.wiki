@@ -748,6 +748,57 @@ search.addSort(new Sort("journal").ascending().missingLast());
 SearchResult searchResult = zuliaWorkPool.search(search);
 ```
 
+### Internal Fields
+
+Zulia exposes several internal fields that can be used in queries and sorting. These are accessible via `ZuliaConstants` (which extends `ZuliaFieldConstants`).
+
+| Constant | Field Value | Description |
+|----------|-------------|-------------|
+| `ZuliaConstants.ID_FIELD` | `zuliaId` | The unique document identifier. Queryable as a term field and sortable. |
+| `ZuliaConstants.SCORE_FIELD` | `zuliaScore` | The query relevance score. Useful as a tie-breaker sort. |
+| `ZuliaConstants.TIMESTAMP_FIELD` | `_ztsf_` | Automatically set when a document is stored or updated. Range-queryable as a date field. |
+
+#### Querying by Document ID
+
+The `zuliaId` field is indexed as a keyword and can be queried with term queries:
+```Groovy
+// Find specific documents by their unique IDs
+search.addQuery(new TermQuery("zuliaId").addTerms("doc1", "doc2", "doc3"));
+```
+
+#### Sorting by Internal Fields
+
+```Groovy
+// Sort by year, then use relevance score as a tie-breaker for documents in the same year
+search.addSort(new Sort("year").descending());
+search.addSort(new Sort(ZuliaConstants.SCORE_FIELD).descending());
+
+// Sort by document ID
+search.addSort(new Sort(ZuliaConstants.ID_FIELD));
+```
+
+#### Timestamp Range Queries
+
+The timestamp field is automatically maintained and can be used to find recently updated documents:
+```Groovy
+// Find documents updated in a date range
+search.addQuery(new FilterQuery(ZuliaConstants.TIMESTAMP_FIELD + ":[2024-01-01 TO 2024-12-31]"));
+```
+
+#### Length-Based Sorting
+
+Zulia supports sorting by string character length and list element count using special syntax:
+
+```Groovy
+// Sort by character length of the "title" field
+search.addSort(new Sort("|title|"));
+
+// Sort by number of elements in the "authors" list field
+search.addSort(new Sort("|||authors|||").descending());
+```
+
+Note: `|field|` only works on string fields. `|||field|||` works on any list field.
+
 ### Query Fields
 
 Query fields set the search field used when one is not given for a term. if query fields are not set on the query and a term is not qualified, the default
