@@ -169,6 +169,69 @@ TWO_TWO_SHINGLE - (n-grams)
 THREE_THREE_SHINGLE - (n-grams)
 ```
 
+### Field Metadata
+
+Fields can be annotated with a display name and description for documentation and UI purposes:
+```groovy
+indexConfig.addFieldConfig(
+    FieldConfigBuilder.createDouble("rating")
+        .index()
+        .sort()
+        .displayName("Product Rating")
+        .description("Customer product rating from 1-5 stars")
+);
+```
+
+Field metadata can be retrieved via `GetIndexConfig`:
+```groovy
+ClientIndexConfig config = zuliaWorkPool.getIndexConfig("myIndexName").getIndexConfig();
+ZuliaIndex.FieldConfig fieldConfig = config.getFieldConfig("rating");
+String displayName = fieldConfig.getDisplayName();  // "Product Rating"
+String description = fieldConfig.getDescription();  // "Customer product rating from 1-5 stars"
+```
+
+Field metadata is also returned by the REST endpoint `GET /indexes/{indexName}`.
+
+### Sort String Handling
+
+When configuring a field as sortable, you can specify how string values are normalized for sorting using `StringHandling`:
+
+| StringHandling | Description |
+|----------------|-------------|
+| `STANDARD` | Default. Case-sensitive, no transformation. |
+| `LOWERCASE` | Converts to lowercase for case-insensitive sorting. |
+| `FOLDING` | Applies ASCII folding to remove accents and diacritics (e.g. "Blāh" becomes "Blah"). |
+| `LOWERCASE_FOLDING` | Combines both lowercase and ASCII folding for case-insensitive, accent-insensitive sorting. |
+
+```groovy
+// Default sort (STANDARD — case-sensitive)
+FieldConfigBuilder.createString("title").indexAs(DefaultAnalyzers.STANDARD).sort();
+
+// Case-insensitive sort
+FieldConfigBuilder.createString("title").indexAs(DefaultAnalyzers.STANDARD)
+    .sortAs(ZuliaIndex.SortAs.StringHandling.LOWERCASE, "titleLower");
+
+// Accent-insensitive sort (ASCII folding)
+FieldConfigBuilder.createString("category").indexAs(DefaultAnalyzers.STANDARD)
+    .sortAs(ZuliaIndex.SortAs.StringHandling.FOLDING, "categoryFolded");
+
+// Case and accent insensitive sort
+FieldConfigBuilder.createString("author").indexAs(DefaultAnalyzers.STANDARD)
+    .sortAs(ZuliaIndex.SortAs.StringHandling.LOWERCASE_FOLDING, "authorNormalized");
+```
+
+A single field can have multiple sort configurations with different field names:
+```groovy
+// Both case-sensitive and case-insensitive sort on the same field
+FieldConfigBuilder.createString("otherTitle").indexAs(DefaultAnalyzers.STANDARD)
+    .sort()  // STANDARD sort as "otherTitle"
+    .sortAs(ZuliaIndex.SortAs.StringHandling.LOWERCASE_FOLDING, "otherTitleFolding");  // Normalized sort
+
+// Query using either sort field name
+search.addSort(new Sort("otherTitle").ascending());          // Case-sensitive
+search.addSort(new Sort("otherTitleFolding").ascending());   // Case/accent insensitive
+```
+
 ### Custom Analyzer
 Custom analyzers are a combination of a tokenizer and an ordered list of filters
 ```Groovy
@@ -434,6 +497,53 @@ DeleteIndex deleteIndex = new DeleteIndex("myIndex").setDeleteAssociated(true);
 zuliaWorkPool.deleteIndex(deleteIndex);
 ```
 
+## Index Aliases
+
+An alias provides an alternative name for an index. Aliases are transparent — searching, storing, fetching, and deleting all work identically whether you use the index name or an alias. This is useful for zero-downtime reindexing (blue/green deployments) where you can build a new index and swap the alias to point to it.
+
+### Create an Alias
+```groovy
+// Create an alias pointing to an index
+zuliaWorkPool.createIndexAlias("myAlias", "myIndexName");
+```
+
+### Use an Alias
+```groovy
+// Store documents using the alias
+Store store = new Store("myid123", "myAlias");
+store.setResultDocument(ResultDocBuilder.newBuilder().setDocument(document));
+zuliaWorkPool.store(store);
+
+// Search using the alias — returns the same results as searching by index name
+Search search = new Search("myAlias");
+SearchResult searchResult = zuliaWorkPool.search(search);
+
+// Fetch, getNumberOfDocs, getFields, getTerms all work with aliases
+FetchResult fetch = zuliaWorkPool.fetch(new Fetch("myid123", "myAlias"));
+GetNumberOfDocsResult count = zuliaWorkPool.getNumberOfDocs("myAlias");
+```
+
+### Update an Alias
+Calling `createIndexAlias` with an existing alias name updates it to point to the new index:
+```groovy
+// Repoint the alias to a different index
+zuliaWorkPool.createIndexAlias("myAlias", "myNewIndexName");
+```
+
+### Delete an Alias
+```groovy
+zuliaWorkPool.deleteIndexAlias("myAlias");
+```
+
+### List Aliases
+Aliases are included in the nodes response:
+```groovy
+GetNodesResult nodes = zuliaWorkPool.getNodes();
+List<IndexAlias> aliases = nodes.getIndexAliases();
+```
+
+Note: `getIndexes()` returns actual index names only, not aliases. `getIndexConfig()` called with an alias returns the configuration of the underlying index.
+
 ## Storing / Indexing Documents
 
 **Zulia supports indexing and storing from object annotations. For more info see section on [Object Persistence](#object-persistence--mapping)**
@@ -586,6 +696,77 @@ String filename = ad.getFilename();
 ```Groovy
 FetchLargeAssociated fetchLargeAssociated = new FetchLargeAssociated("myid333", "myIndexName", "myfilename", new File("/tmp/myFetchedFile"));
 zuliaWorkPool.fetchLargeAssociated(fetchLargeAssociated);
+```
+
+### Document Field Filtering
+
+By default, fetching and searching return the full stored document. You can control which fields are returned using a whitelist (include only) or blacklist (exclude) approach. This reduces bandwidth and improves performance when you only need specific fields.
+
+#### Whitelist Fields on Fetch
+```groovy
+// Return only the title and author fields
+Fetch fetch = new Fetch("myid222", "myIndexName");
+fetch.addDocumentField("title");
+fetch.addDocumentField("author");
+FetchResult fetchResult = zuliaWorkPool.fetch(fetch);
+```
+
+#### Mask Fields on Fetch
+```groovy
+// Return all fields except the large content field
+Fetch fetch = new Fetch("myid222", "myIndexName");
+fetch.addDocumentMaskedField("content");
+fetch.addDocumentMaskedField("internalNotes");
+FetchResult fetchResult = zuliaWorkPool.fetch(fetch);
+```
+
+#### Field Filtering on Search
+```groovy
+// Return only specific fields in search results
+Search search = new Search("myIndexName").setAmount(10);
+search.addQuery(new ScoredQuery("title:special"));
+search.addDocumentFields("title", "author", "date");
+SearchResult searchResult = zuliaWorkPool.search(search);
+
+// Or mask specific fields from search results
+Search search2 = new Search("myIndexName").setAmount(10);
+search2.addQuery(new ScoredQuery("title:special"));
+search2.addDocumentMaskedField("largeTextField");
+SearchResult searchResult2 = zuliaWorkPool.search(search2);
+```
+
+Nested fields are supported with dot notation (e.g. `addDocumentField("user.name")`).
+
+Via REST, use the `fl` parameter with a `-` prefix for masking:
+```
+GET /query?index=myIndex&q=*:*&fl=title&fl=author
+GET /query?index=myIndex&q=*:*&fl=-content&fl=-internalNotes
+```
+
+### Batch Fetch
+
+Fetch multiple documents in a single gRPC call with streaming responses:
+```groovy
+// Batch fetch by unique IDs
+BatchFetch batchFetch = new BatchFetch();
+batchFetch.addFetchDocumentsFromUniqueIds(List.of("id1", "id2", "id3"), "myIndexName");
+BatchFetchResult batchResult = zuliaWorkPool.batchFetch(batchFetch);
+
+// Process results as a list
+List<FetchResult> results = batchResult.getFetchResults();
+
+// Or stream results for memory efficiency
+batchResult.getFetchResults(fetchResult -> {
+    Document doc = fetchResult.getDocument();
+    // process each document
+});
+```
+
+Batch fetch from search results:
+```groovy
+SearchResult searchResult = zuliaWorkPool.search(search);
+BatchFetch batchFetch = new BatchFetch().addFetchDocumentsFromResults(searchResult);
+BatchFetchResult batchResult = zuliaWorkPool.batchFetch(batchFetch);
 ```
 
 ## Querying
@@ -1415,7 +1596,59 @@ DeleteAllAssociated deleteAllAssociated = new DeleteAllAssociated("myid123", "my
 zuliaWorkPool.delete(deleteAllAssociated);
 ```
 
+### Batch Delete
+
+Delete multiple documents in a single gRPC call:
+```groovy
+BatchDelete batchDelete = new BatchDelete();
+batchDelete.addDelete(new DeleteFromIndex("id1", "myIndexName"));
+batchDelete.addDelete(new DeleteFromIndex("id2", "myIndexName"));
+batchDelete.addDelete(new DeleteFromIndex("id3", "myIndexName"));
+zuliaWorkPool.batchDelete(batchDelete);
+```
+
+Delete all documents from a search result:
+```groovy
+SearchResult searchResult = zuliaWorkPool.search(search);
+BatchDelete batchDelete = new BatchDelete().deleteDocumentFromQueryResult(searchResult);
+zuliaWorkPool.batchDelete(batchDelete);
+```
+
 ## Other Operations
+
+### Clear Index
+
+Removes all documents from an index while keeping the index structure and configuration:
+```groovy
+zuliaWorkPool.clearIndex("myIndexName");
+```
+
+### Optimize Index
+
+Merges Lucene index segments into fewer, larger segments for improved search performance. Best used on indexes that are no longer being actively written to:
+```groovy
+zuliaWorkPool.optimizeIndex("myIndexName");
+```
+
+### Reindex
+
+Re-reads all stored documents and re-indexes them with the current schema. Useful after changing field analyzers, adding sort or facet configurations, or other schema changes:
+```groovy
+// Update schema first
+UpdateIndex updateIndex = new UpdateIndex("myIndexName");
+updateIndex.mergeFieldConfig(FieldConfigBuilder.createString("title").indexAs(DefaultAnalyzers.STANDARD).sort());
+zuliaWorkPool.updateIndex(updateIndex);
+
+// Then reindex to apply the new schema to existing documents
+zuliaWorkPool.reindex("myIndexName");
+```
+
+All three operations are also available via CLI:
+```bash
+zuliaadmin clearIndex --index myIndexName
+zuliaadmin optimizeIndex --index myIndexName
+zuliaadmin reindex --index myIndexName
+```
 
 ### Get Current Document Count for Index
 
