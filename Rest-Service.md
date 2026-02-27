@@ -117,12 +117,17 @@ http://localhost:32192/query?&index=pubs&q=title:gene&rows=10&batch=true&batchSi
 
 ##  Fields Rest
 ```
+http://localhost:32192/fields/pubs
+```
+
+The query parameter style is also supported but the path-based style above is preferred:
+```
 http://localhost:32192/fields?index=pubs
 ```
 
 ### Realtime Fields
 ```
-http://localhost:32192/fields?index=pubs&realtime=true
+http://localhost:32192/fields/pubs?realtime=true
 ```
 
 ### Indexes Rest

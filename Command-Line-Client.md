@@ -25,6 +25,14 @@ zuliaadmin displayNodes --activeOnly
 ```
 
 
+## Node Stats
+
+### Display Node Statistics
+Displays Zulia version, JVM memory usage, data directory disk space, and per-index per-shard cache statistics.
+```bash
+zuliaadmin stats
+```
+
 ## Index Management
 
 ### Display Indexes
