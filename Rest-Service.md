@@ -215,3 +215,84 @@ http://localhost:32192/associatedDocs?index=someIndex&id=123&fileName=readme.txt
 ```
 http://localhost:32192/associatedDocs/all?index=someIndex
 ```
+
+
+## Health Rest
+Returns the health status of the Zulia node including CPU usage, memory usage, disk space, and MongoDB connectivity (cluster mode only). Each indicator reports `UP`, `DEGRADED`, or `DOWN` with detailed metrics.
+
+Example Usage
+```bash
+curl http://localhost:32192/health
+```
+
+Example response:
+```json
+{
+  "name": "zulia-service",
+  "status": "UP",
+  "details": {
+    "cpuUsage": {
+      "name": "zulia-service",
+      "status": "UP",
+      "details": {
+        "system": "13.67%",
+        "systemAlertThreshold": "90.01%",
+        "jvm": "0.93%",
+        "jvmAlertThreshold": "80.00%",
+        "numProcessors": 16
+      }
+    },
+    "memoryUsage": {
+      "name": "zulia-service",
+      "status": "UP",
+      "details": {
+        "memoryUsed": "131.8 MiB",
+        "memoryMax": "30 GiB",
+        "memoryCommitted": "160 MiB",
+        "memoryPercent": "0.43%",
+        "thresholdPercent": "90.00%"
+      }
+    },
+    "compositeDiscoveryClient()": {
+      "name": "zulia-service",
+      "status": "UP",
+      "details": {
+        "services": {
+
+        }
+      }
+    },
+    "service": {
+      "name": "zulia-service",
+      "status": "UP"
+    },
+    "diskSpace": {
+      "name": "zulia-service",
+      "status": "UP",
+      "details": {
+        "total": 7998551654400,
+        "free": 7447839285248,
+        "threshold": 1073741824
+      }
+    },
+    "deadlockedThreads": {
+      "name": "zulia-service",
+      "status": "UP"
+    },
+    "mongoStatus": {
+      "name": "zulia-service",
+      "status": "UP",
+      "details": {
+        "statusDetails": "Able to connect to Mongo instance"
+      }
+    },
+    "gracefulShutdown": {
+      "name": "zulia-service",
+      "status": "UP",
+      "details": {
+        "activeTasks": 2
+      }
+    }
+  }
+}
+```
