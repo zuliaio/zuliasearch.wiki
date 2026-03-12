@@ -229,6 +229,28 @@ They can be done as a separate query since 1.7.35 (TermQuery in Java) and inline
 * `mainTopic,subTopic:zl:tq("Lung Cancer" "Brain Cancer" Diabetes)`  
   * searches field mainTopic and subTopic for terms "Lung Cancer" "Brain Cancer" Diabetes, returning documents if either field matched any term.  In this case topics and subTopics are assumed to be keyword fields.
 
+## Geo Point Queries
+
+Geo point queries filter documents based on geographic location. The field must be configured as a `GEO_POINT` type with `.index()` enabled.
+
+### Geo Distance
+Find documents within a radius (in kilometers) from a point:
+* `location:zl:geo(location 40.7128 -74.0060 200)`
+  * documents with a location within 200 km of latitude 40.7128, longitude -74.0060 (New York City)
+* `coords:zl:geo(coords 51.5074 -0.1278 100)`
+  * documents with coords within 100 km of London
+
+The syntax is: `fieldName:zl:geo(fieldName latitude longitude distanceKm)`
+
+### Geo Bounding Box
+Find documents within a rectangular area:
+* `location:zl:geoBbox(location 25 50 -130 -60)`
+  * documents with a location inside the bounding box from latitude 25-50, longitude -130 to -60 (continental US)
+* `location:zl:geoBbox(location 40.5 41.0 -74.5 -73.5)`
+  * documents with a location in a small box around New York City
+
+The syntax is: `fieldName:zl:geoBbox(fieldName minLat maxLat minLon maxLon)`
+
 ## Notes
 * Fields indexed with the name `zl` (not recommended) can be searched by setting zl as one of the default search fields but not by simply prefixing the query with the field name.  To use prefix a term or term grouping, use the multi field syntax with a blank additional field like `zl,:someTerm`.
 
@@ -243,6 +265,8 @@ Score functions allow you to modify the relevance score of matching documents us
 * Any numeric or date field that is configured with `.sort()` in the index config
 
 Supported field types for score function variables: `NUMERIC_INT`, `NUMERIC_LONG`, `NUMERIC_FLOAT`, `NUMERIC_DOUBLE`, `DATE`
+
+Additionally, `geodist(fieldName, latitude, longitude)` is available for `GEO_POINT` fields configured with `.sort()`. It returns the distance in **kilometers** from the given point to the document's location.
 
 ## Available Functions
 
@@ -265,6 +289,8 @@ Standard arithmetic operators (`+`, `-`, `*`, `/`, `%`) and the following math f
 * `zuliaScore * (sqrt(popularity) + pageRank)` - Combine multiple fields
 * `zuliaScore / (1 + popularity)` - Invert ranking (favor low popularity)
 * `publishDate` - Rank purely by date (epoch milliseconds, most recent first)
+* `1.0 / (1.0 + geodist(location, 40.7128, -74.0060))` - Score by proximity to NYC (closer = higher score)
+* `zuliaScore * (1.0 / (1.0 + geodist(location, 40.7128, -74.0060)))` - Combine text relevance with proximity
 
 ## Notes
 * Fields referenced in a score function must be configured as sortable numeric or date fields in the index config. Referencing an unknown or non-numeric field will result in an error.

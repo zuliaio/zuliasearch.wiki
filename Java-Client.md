@@ -12,7 +12,7 @@ repositories {
 
 
 dependencies {
-    implementation 'io.zulia:zulia-client:4.11.0'
+    implementation 'io.zulia:zulia-client:4.13.0'
     implementation 'org.mongodb:mongodb-driver-sync:5.6.0'
 }
 ```
@@ -30,7 +30,7 @@ dependencies {
   <dependency>
       <groupId>io.zulia</groupId>
       <artifactId>zulia-client</artifactId>
-      <version>4.11.0</version>
+      <version>4.13.0</version>
   </dependency>
   <dependency>
       <groupId>org.mongodb</groupId>
@@ -86,7 +86,7 @@ ClientIndexConfig indexConfig = new ClientIndexConfig().setIndexName("test").add
 indexConfig.addFieldConfig(FieldConfigBuilder.createString("title").indexAs(DefaultAnalyzers.STANDARD));
 indexConfig.addFieldConfig(FieldConfigBuilder.createString("issn").indexAs(DefaultAnalyzers.LC_KEYWORD).facet());
 indexConfig.addFieldConfig(FieldConfigBuilder.createInt("an").index().sort());
-// createLong, createFloat, createDouble, createBool, createDate, createVector, createUnitVector is also available
+// createLong, createFloat, createDouble, createBool, createDate, createVector, createUnitVector, createGeoPoint is also available
 // or create(storedFieldName, fieldType)
 
 // hierarchical facet on a string field (values use "/" as the path delimiter, e.g. "USA/California/LA")
@@ -811,6 +811,43 @@ batchFetch.addFetchGroup(
 BatchFetchResult batchResult = zuliaWorkPool.batchFetch(batchFetch);
 ```
 
+Fetch associated documents with batch fetch groups:
+```groovy
+// Fetch all associated files for a group of documents
+BatchFetch batchFetch = new BatchFetch();
+batchFetch.addFetchGroup(
+    new BatchFetchGroupBuilder("myIndexName", List.of("id1", "id2"))
+        .setAssociatedFetchType(ZuliaQuery.FetchType.FULL)
+);
+BatchFetchResult batchResult = zuliaWorkPool.batchFetch(batchFetch);
+
+for (FetchResult fr : batchResult.getFetchResults()) {
+    for (AssociatedResult ar : fr.getAssociatedDocuments()) {
+        System.out.println(ar.getFilename() + ": " + ar.getDocumentAsUtf8());
+    }
+}
+```
+
+```groovy
+// Fetch a specific associated file from multiple documents
+BatchFetch batchFetch = new BatchFetch();
+batchFetch.addFetchGroup(
+    new BatchFetchGroupBuilder("myIndexName", List.of("id1", "id2"))
+        .setAssociatedFetchType(ZuliaQuery.FetchType.FULL)
+        .setFilename("notes.txt")
+);
+```
+
+Mask fields to exclude specific fields from the response:
+```groovy
+BatchFetch batchFetch = new BatchFetch();
+batchFetch.addFetchGroup(
+    new BatchFetchGroupBuilder("myIndexName", List.of("id1", "id2"))
+        .addDocumentMaskedField("largeField")
+        .addDocumentMaskedField("internalField")
+);
+```
+
 ## Querying
 
 ### Simple Query with only ids returned
@@ -1288,6 +1325,200 @@ search.addQuery(new VectorTopNQuery(new float[] { 1.0f, 0.0f, 0.0f, 0.0f }, 3, "
 search.addQuery(new FilterQuery("red").addQueryField("description"));
 ```
 
+#### Text Embeddings (zulia-ai)
+
+The `zulia-ai` module provides text embedding using ONNX models via Deep Java Library (DJL). This lets you generate vectors from text for semantic search.
+
+**Gradle dependency:**
+```bash
+dependencies {
+    implementation 'io.zulia:zulia-ai:4.13.0'
+}
+```
+
+**Built-in models:**
+
+| Model | Dimensions | Use Case |
+|-------|-----------|----------|
+| `E5_SMALL_V2` | 384 | Asymmetric search (query vs passage) |
+| `ALL_MINILM_L6_V2` | 384 | General-purpose symmetric similarity |
+| `PUBMEDBERT` | 768 | Biomedical/medical domain |
+
+**End-to-end example: index with embeddings and search:**
+```groovy
+// 1. Create index with unit vector field
+ClientIndexConfig indexConfig = new ClientIndexConfig();
+indexConfig.addFieldConfig(FieldConfigBuilder.createUnitVector("embedding").index());
+indexConfig.addFieldConfig(FieldConfigBuilder.createString("text").indexAs(DefaultAnalyzers.STANDARD));
+indexConfig.setIndexName("semanticIndex");
+zuliaWorkPool.createIndex(indexConfig);
+
+// 2. Generate embeddings and store documents
+try (TextEmbeddingModel model = TextEmbeddingModel.load(KnownEmbeddingModel.E5_SMALL_V2)) {
+    String text = "lung cancer treatment options";
+    float[] embedding = model.embedPassage(text); // use embedPassage for documents
+
+    Document doc = new Document();
+    doc.put("text", text);
+    doc.put("embedding", Floats.asList(embedding));
+
+    Store store = new Store("doc1", "semanticIndex").setResultDocument(doc);
+    zuliaWorkPool.store(store);
+}
+
+// 3. Search with query embedding
+try (TextEmbeddingModel model = TextEmbeddingModel.load(KnownEmbeddingModel.E5_SMALL_V2)) {
+    float[] queryVector = model.embedQuery("cancer therapy"); // use embedQuery for queries
+
+    Search search = new Search("semanticIndex").setAmount(10);
+    search.addQuery(new VectorTopNQuery(queryVector, 3, "embedding"));
+
+    SearchResult result = zuliaWorkPool.search(search);
+    for (CompleteResult cr : result.getCompleteResults()) {
+        System.out.println(cr.getUniqueId() + " score: " + cr.getScore());
+    }
+}
+```
+
+**Batch embedding** for indexing many documents efficiently:
+```groovy
+try (TextEmbeddingModel model = TextEmbeddingModel.load(KnownEmbeddingModel.ALL_MINILM_L6_V2)) {
+    List<String> texts = List.of("first document", "second document", "third document");
+    List<float[]> embeddings = model.batchEmbed(texts);
+
+    for (int i = 0; i < texts.size(); i++) {
+        Document doc = new Document();
+        doc.put("text", texts.get(i));
+        doc.put("embedding", Floats.asList(embeddings.get(i)));
+        zuliaWorkPool.store(new Store(String.valueOf(i), "semanticIndex").setResultDocument(doc));
+    }
+}
+```
+
+**Notes:**
+* `E5_SMALL_V2` requires `embedQuery()` / `embedPassage()` which add "query: " and "passage: " prefixes for asymmetric search. Other models use `embed()` / `batchEmbed()` directly.
+* `VECTOR` fields use cosine similarity. `UNIT_VECTOR` fields use dot product similarity (faster, requires pre-normalized vectors).
+* Models are downloaded automatically on first use and cached locally.
+* `TextEmbeddingModel` implements `AutoCloseable` -- use try-with-resources.
+
+### Geo Point Fields
+
+Zulia supports geographic point fields for location-based search, filtering, sorting, and scoring.
+
+#### Configuring Geo Point Fields
+
+```groovy
+// Default: expects nested object with "latitude" and "longitude" keys
+indexConfig.addFieldConfig(FieldConfigBuilder.createGeoPoint("location").index().sort());
+
+// Custom key names: expects nested object with "lat" and "lng" keys
+indexConfig.addFieldConfig(FieldConfigBuilder.createGeoPoint("coords", "lat", "lng").index().sort());
+
+// Top-level fields: latitude and longitude are stored as separate top-level fields
+indexConfig.addFieldConfig(FieldConfigBuilder.createGeoPointTopLevel("lat", "lon").index().sort());
+```
+
+Use `.index()` to enable geo distance and bounding box filtering. Use `.sort()` to enable distance-based sorting and score functions.
+
+#### Storing Geo Point Data
+
+Zulia accepts two document formats for geo point fields:
+
+```groovy
+// Standard format: nested object with latitude/longitude keys
+Document doc = new Document();
+Document location = new Document();
+location.put("latitude", 40.7128);
+location.put("longitude", -74.0060);
+doc.put("location", location);
+
+Store store = new Store("nyc", "myIndexName").setResultDocument(doc);
+zuliaWorkPool.store(store);
+```
+
+```groovy
+// GeoJSON format: also supported
+Document doc = new Document();
+Document location = new Document();
+location.put("type", "Point");
+location.put("coordinates", List.of(-74.0060, 40.7128)); // [longitude, latitude]
+doc.put("location", location);
+```
+
+#### Geo Distance Queries
+
+Find documents within a given distance (in kilometers) from a point:
+
+```groovy
+// Find all locations within 200 km of New York City
+Search search = new Search("myIndexName").setAmount(10);
+search.addQuery(new FilterQuery("location:zl:geo(location 40.7128 -74.0060 200)"));
+SearchResult result = zuliaWorkPool.search(search);
+```
+
+The syntax is `fieldName:zl:geo(fieldName latitude longitude distanceKm)`.
+
+#### Geo Bounding Box Queries
+
+Find documents within a rectangular bounding box:
+
+```groovy
+// Find locations within the continental US (approximate)
+Search search = new Search("myIndexName").setAmount(10);
+search.addQuery(new FilterQuery("location:zl:geoBbox(location 25 50 -130 -60)"));
+SearchResult result = zuliaWorkPool.search(search);
+```
+
+The syntax is `fieldName:zl:geoBbox(fieldName minLat maxLat minLon maxLon)`.
+
+#### Geo Distance Sorting
+
+Sort results by distance from a point:
+
+```groovy
+Search search = new Search("myIndexName").setAmount(10);
+
+// Sort by distance from NYC, closest first (default ascending)
+search.addSort(Sort.geoDistance("location", 40.7128, -74.0060));
+SearchResult result = zuliaWorkPool.search(search);
+
+// Distance in kilometers is available in sort values
+for (CompleteResult cr : result.getCompleteResults()) {
+    double distanceKm = cr.getSortValues().getSortValue(0).getDoubleValue();
+    System.out.println(cr.getDocument().getString("name") + ": " + distanceKm + " km");
+}
+```
+
+```groovy
+// Sort farthest first
+search.addSort(Sort.geoDistance("location", 40.7128, -74.0060).descending());
+```
+
+#### Geo Distance Score Functions
+
+Use `geodist()` in score functions to rank documents by proximity. The `geodist()` function returns distance in kilometers:
+
+```groovy
+Search search = new Search("myIndexName").setAmount(10);
+ScoredQuery sq = new ScoredQuery("*");
+// Closer locations score higher: 1/(1 + distance_km)
+sq.setScoreFunction("1.0 / (1.0 + geodist(location, 40.7128, -74.0060))");
+search.addQuery(sq);
+SearchResult result = zuliaWorkPool.search(search);
+```
+
+#### Combining Geo Queries with Text Search
+
+Geo queries can be combined with text and other queries:
+
+```groovy
+Search search = new Search("myIndexName").setAmount(10);
+// Text filter + geo distance filter
+search.addQuery(new FilterQuery("name:New"));
+search.addQuery(new FilterQuery("location:zl:geo(location 40.7128 -74.0060 500)"));
+SearchResult result = zuliaWorkPool.search(search);
+```
+
 ### Count Facets
 
 ```Groovy
@@ -1724,6 +1955,50 @@ Delete all documents from a search result:
 ```groovy
 SearchResult searchResult = zuliaWorkPool.search(search);
 BatchDelete batchDelete = new BatchDelete().deleteDocumentFromQueryResult(searchResult);
+zuliaWorkPool.batchDelete(batchDelete);
+```
+
+Delete by unique IDs (convenience method):
+```groovy
+BatchDelete batchDelete = new BatchDelete();
+batchDelete.addDeleteDocumentsFromUniqueIds(List.of("id1", "id2", "id3"), "myIndexName");
+BatchDeleteResult result = zuliaWorkPool.batchDelete(batchDelete);
+System.out.println("Deleted: " + result.getDeleteCount());
+```
+
+### Batch Delete Groups
+
+`BatchDeleteGroupBuilder` provides an efficient way to delete multiple documents that share the same index and delete options:
+
+```groovy
+// Delete a group of documents by ID
+BatchDelete batchDelete = new BatchDelete();
+batchDelete.addDeleteGroup(
+    new BatchDeleteGroupBuilder("myIndexName", List.of("id1", "id2", "id3"))
+);
+zuliaWorkPool.batchDelete(batchDelete);
+```
+
+Control what gets deleted:
+```groovy
+// Delete only associated files, keep the documents
+BatchDelete batchDelete = new BatchDelete();
+batchDelete.addDeleteGroup(
+    new BatchDeleteGroupBuilder("myIndexName", List.of("id1", "id2"))
+        .setDeleteDocument(false)
+        .setDeleteAllAssociated(true)
+);
+zuliaWorkPool.batchDelete(batchDelete);
+```
+
+```groovy
+// Delete a specific associated file from multiple documents
+BatchDelete batchDelete = new BatchDelete();
+batchDelete.addDeleteGroup(
+    new BatchDeleteGroupBuilder("myIndexName", List.of("id1", "id2"))
+        .setDeleteDocument(false)
+        .setFilename("notes.txt")
+);
 zuliaWorkPool.batchDelete(batchDelete);
 ```
 

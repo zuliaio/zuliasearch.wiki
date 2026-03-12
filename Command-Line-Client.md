@@ -58,7 +58,7 @@ bash zuliaadmin clearIndex --index someIndex --index someIndex2
 bash zuliaadmin clearIndex --indexes someIndex,someIndex2
 ```
 
-### Delete Index (Remove documents without deleting the index)
+### Delete Index (Remove the entire index including all documents)
 ```bash
 bash zuliaadmin deleteIndex --index someIndex
 bash zuliaadmin deleteIndex --index "some*"
@@ -83,6 +83,68 @@ bash zuliaadmin reindex --index someIndex
 bash zuliaadmin reindex --index "some*"
 bash zuliaadmin reindex --index someIndex --index someIndex2
 bash zuliaadmin reindex --indexes someIndex,someIndex2
+```
+
+## Document Management
+
+### Get Fields for Index
+Lists all field names currently in an index:
+```bash
+zuliaadmin getFields --index someIndex
+
+# include uncommitted fields
+zuliaadmin getFields --index someIndex --realtime
+```
+
+### Fetch Document by ID
+Fetches a single document by its unique ID:
+```bash
+# fetch and display a document
+zuliaadmin fetchDocument --index someIndex --id myDocId
+
+# pretty print JSON
+zuliaadmin fetchDocument --index someIndex --id myDocId --pretty
+
+# return only specific fields
+zuliaadmin fetchDocument --index someIndex --id myDocId --fl title --fl pubYear
+
+# mask specific fields
+zuliaadmin fetchDocument --index someIndex --id myDocId --flMask largeField
+
+# include document metadata
+zuliaadmin fetchDocument --index someIndex --id myDocId --meta
+
+# write to file
+zuliaadmin fetchDocument --index someIndex --id myDocId --pretty -o document.json
+```
+
+### Store Document
+Stores a JSON document into an index:
+```bash
+# store from inline JSON
+zuliaadmin storeDocument --index someIndex --id myDocId --json '{"title": "My Document", "year": 2024}'
+
+# store from a JSON file
+zuliaadmin storeDocument --index someIndex --id myDocId --file document.json
+
+# store from stdin (pipe from another command)
+cat document.json | zuliaadmin storeDocument --index someIndex --id myDocId --stdin
+
+# auto-extract ID from document field (defaults to "id" field)
+zuliaadmin storeDocument --index someIndex --json '{"id": "doc1", "title": "Auto ID"}'
+
+# use a custom field for ID extraction
+zuliaadmin storeDocument --index someIndex --idField docId --json '{"docId": "doc1", "title": "Custom ID"}'
+```
+
+### Delete Document by ID
+Deletes a single document by its unique ID:
+```bash
+# delete a document (keeps associated files)
+zuliaadmin deleteDocument --index someIndex --id myDocId
+
+# delete document and all associated files
+zuliaadmin deleteDocument --index someIndex --id myDocId --deleteAssociated
 ```
 
 ## Index Alias Management
