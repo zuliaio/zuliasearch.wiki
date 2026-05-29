@@ -12,7 +12,7 @@ repositories {
 }
 
 dependencies {
-    implementation 'io.zulia:zulia-data:4.17.0'
+    implementation 'io.zulia:zulia-data:4.18.0'
 }
 ```
 
@@ -21,7 +21,7 @@ dependencies {
 <dependency>
     <groupId>io.zulia</groupId>
     <artifactId>zulia-data</artifactId>
-    <version>4.17.0</version>
+    <version>4.18.0</version>
 </dependency>
 ```
 
@@ -176,9 +176,9 @@ try (ExcelSource source = ExcelSource.withConfig(config)) {
 
     for (ExcelRecord record : source) { ... }
 
-    // Query sheet info
-    int count = config.getNumberOfSheets();
-    String name = config.getActiveSheetName();
+    // Query sheet info (these methods are on ExcelSource, not ExcelSourceConfig)
+    int count = source.getNumberOfSheets();
+    String name = source.getActiveSheetName();
 }
 ```
 

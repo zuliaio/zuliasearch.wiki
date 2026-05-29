@@ -274,11 +274,14 @@ Standard arithmetic operators (`+`, `-`, `*`, `/`, `%`) and the following math f
 
 * `sqrt(x)` - Square root
 * `ln(x)` - Natural logarithm
-* `log(x)` - Logarithm base 10
+* `log10(x)` - Logarithm base 10
+* `exp(x)` - e raised to the power x
 * `abs(x)` - Absolute value
 * `max(a, b)` - Maximum of two values
 * `min(a, b)` - Minimum of two values
 * `pow(a, b)` - Power (a raised to the power b)
+
+Expressions are compiled with Lucene's `JavascriptCompiler`, so its full default function set (trigonometric, hyperbolic, `ceil`, `floor`, `haversin`, etc.) is also available.
 
 ## Examples
 

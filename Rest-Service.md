@@ -8,8 +8,16 @@ http://localhost:32192/query?&index=pubs&q=title:gene&rows=10
 ```
 
 ### Simple Query in csv
+CSV output is served from the `/query/csv` path (there is no `format` parameter):
 ```
-http://localhost:32192/query?&index=pubs&q=title:gene&rows=10&format=csv&fl=id&fl=title
+http://localhost:32192/query/csv?index=pubs&q=title:gene&rows=10&fl=id&fl=title
+```
+
+### Multiple and Wildcard Indexes
+Repeat the `index` parameter to query several indexes at once, and use `*` / `?` wildcards to match index names by pattern:
+```
+http://localhost:32192/query?index=pubs&index=news&q=title:gene&rows=10
+http://localhost:32192/query?index=logs-*&q=error&rows=10
 ```
 
 ###  Return Fields
@@ -59,8 +67,9 @@ http://localhost:32192/query?index=pubs&q=*:*&fq=title:cancer&rows=10
 ```
 
 ### Advanced Filter Query
+A filter clause with its own query fields, default operator, and minimum-should-match is expressed with `qJson` using `"queryType":"FILTER"` (there is no `fqJson` parameter):
 ```
-http://localhost:32192/query?index=pubs&q=*:*&fqJson={q:"cancer diabetes genes",defaultOp:OR,mm=2,qf=["title","abstract"]}&rows=10
+http://localhost:32192/query?index=pubs&q=*:*&qJson={"queryType":"FILTER","q":"cancer diabetes genes","defaultOp":"OR","mm":2,"qf":["title","abstract"]}&rows=10
 ```
 
 ### Score Function Query
@@ -168,9 +177,10 @@ All terms endpoints also accept `realtime=true` to include uncommitted changes.
 http://localhost:32192/terms?index=pubs&fl=title
 ```
 
-### Terms with CSV Format (Starting in 0.52)
+### Terms with CSV Format
+CSV output is served from the `/terms/csv` path (there is no `format` parameter):
 ```
-http://localhost:32192/terms?index=pubs&fl=title&format=csv
+http://localhost:32192/terms/csv?index=pubs&fl=title
 ```
 
 ### Terms With Minimum Term Frequency
@@ -178,9 +188,9 @@ http://localhost:32192/terms?index=pubs&fl=title&format=csv
 http://localhost:32192/terms?index=pubs&fl=title&minTermFreq=5000
 ```
 
-### Fuzzy Match of Terms (Starting in 0.52)
+### Fuzzy Match of Terms
 ```
-http://localhost:32192/terms?index=pubs&fl=abstract&fuzzyTermJson={term:"gene",editDistance:1,prefixLength=3}
+http://localhost:32192/terms?index=pubs&fl=abstract&fuzzyTermJson={"term":"gene","editDistance":1,"prefixLength":3}
 ```
 
 ### Limit Terms
@@ -200,20 +210,69 @@ http://localhost:32192/terms?index=pubs&fl=abstract&includeTerm=cancer&includeTe
 
 ## Associated Rest
 
-### To Fetch
+Associated files use path-based routes under `/associated/{index}/{id}/{fileName}`.
+
+### Fetch a file
 ```
-http://localhost:32192/associatedDocs?index=someIndex&id=123&fileName=readme.txt
+http://localhost:32192/associated/someIndex/123/readme.txt/file
 ```
 
-### To Store
-Same url as POST instead of GET
+### Fetch a file's metadata
 ```
-http://localhost:32192/associatedDocs?index=someIndex&id=123&fileName=readme.txt
+http://localhost:32192/associated/someIndex/123/readme.txt/metadata
 ```
 
-### Show All
+### List the filenames for a document
 ```
-http://localhost:32192/associatedDocs/all?index=someIndex
+http://localhost:32192/associated/someIndex/123/filenames
+```
+
+### Download all files for a document as a zip
+```
+http://localhost:32192/associated/someIndex/123/bundle
+```
+
+### List all associated documents in an index
+Optionally filter with a `q` query parameter:
+```
+http://localhost:32192/associated/someIndex/all
+http://localhost:32192/associated/someIndex/all?q=fileName:readme.txt
+```
+
+### Store a file
+POST the file as multipart form-data (a `file` part, plus an optional `metaJson` part) to the same path used to fetch it:
+```
+curl -F "file=@readme.txt" -F 'metaJson={"author":"jane"}' \
+  http://localhost:32192/associated/someIndex/123/readme.txt
+```
+
+## Replication Rest
+Reports per-shard and per-replica segment-replication progress for an index (cluster mode). Useful for monitoring replica lag and circuit-breaker state.
+```
+http://localhost:32192/replication/someIndex
+```
+
+Example response:
+```json
+[
+  {
+    "shardNumber": 0,
+    "lastAttemptedGeneration": 42,
+    "replicas": [
+      {
+        "serverAddress": "10.0.0.51",
+        "servicePort": 32191,
+        "lastReplicatedGeneration": 42,
+        "lagGenerations": 0,
+        "lastSuccessMs": 1716900000000,
+        "msSinceLastSuccess": 1200,
+        "consecutiveFailures": 0,
+        "circuitOpen": false,
+        "backoffUntilMs": 0
+      }
+    ]
+  }
+]
 ```
 
 

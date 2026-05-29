@@ -11,13 +11,15 @@ Zulia is a real-time distributed search and storage system. Zulia is designed to
 * Based on Lucene 10.4.0
 
 ## Zulia supports:
-* [[Searching multiple indexes with a single query|Java-Client#search-multiple-indexes]]
+* [[Searching multiple indexes (including wildcard patterns) with a single query|Java-Client#search-multiple-indexes]]
 * [[Storing associated files with the documents (images, pdfs, ...)|Java-Client#storing-associated-documents]]
 * [[Sorting|Java-Client#sorting]]
 * [[Facet Counts|Java-Client#count-facets]]
 * [[Statistics|Java-Client#numeric-stat]] and [[Facet Statistics|Java-Client#stat-facet]]
-* [[Vector Search|Java Client#Vector Queries]]
-* [[Geo Point Search|Java Client#Geo Point Fields]]
+* [[Vector and Hybrid Search (BM25 + vector)|Java-Client#vector-queries]]
+* [[Geo Point Search|Java-Client#geo-point-fields]]
+* [[Multi-index Aliases with a designated Write Index|Java-Client#index-aliases]]
+* [[Lucene Segment Replication across nodes|Install#replication]]
 * [[Rich Query Syntax|Query Syntax]]
 
 ## Learn more
@@ -31,8 +33,8 @@ Zulia is a real-time distributed search and storage system. Zulia is designed to
 
 
 ## Requirements
-* Java 21-25 (Tested on Java 21 and Java 25)
+* Java 25
 * MongoDB (for cluster mode)
 
 ## Latest Release
-* Version 4.17.0 - [Download](https://github.com/zuliaio/zuliasearch/releases)
+* Version 4.18.0 - [Download](https://github.com/zuliaio/zuliasearch/releases)

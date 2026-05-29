@@ -1,14 +1,14 @@
-**Zulia requires Java 21 or greater.  Tested on Java 21 and Java 25.  Lucene 10.x has special optimizations for Java 21+.**
+**Zulia requires Java 25 or greater.  Lucene 10.x has special optimizations for Java 21+.**
 
 
 ## Download latest version and extract
 https://github.com/zuliaio/zuliasearch/releases
 ```
 cd YOUR_INSTALL_DIR
-wget https://github.com/zuliaio/zuliasearch/releases/download/4.17.0/zulia-server-4.17.0.tar
-tar xvf zulia-server-4.17.0.tar
-rm zulia-server-4.17.0.tar
-ln -s zulia-server-4.17.0 zulia-server
+wget https://github.com/zuliaio/zuliasearch/releases/download/4.18.0/zulia-server-4.18.0.tar
+tar xvf zulia-server-4.18.0.tar
+rm zulia-server-4.18.0.tar
+ln -s zulia-server-4.18.0 zulia-server
 ```
 
 ## OR Compile latest from code
@@ -66,6 +66,14 @@ hitsPerConcurrentRequest: 10000   # Number of hits processed per unit of aggrega
                                   # Controls how aggregation work is split across virtual threads.
 maxFacetsCachedPerDimension: 4096 # Maximum number of facet values cached per dimension (default: 4096).
 
+# Replication (cluster mode)
+# Used when an index has replicas (numberOfReplicas > 0). Primary shards stream committed
+# Lucene segments to replica nodes; these settings tune the transfer. See the Replication section below.
+replicaResponseTimeout: 10          # Minutes; deadline on a single segment-file stream to a replica (default: 10).
+                                    # Raise if force-merges or large vector segments cannot ship within 10 minutes.
+replicationMaxBytesPerSec: 62914560 # Aggregate replication bandwidth cap leaving this node, in bytes/sec
+                                    # (default: 62914560 = 60 MiB/s). Set to 0 to disable the cap.
+
 # Health monitoring
 # Configures the /health REST endpoint indicators and optional MongoDB health logging.
 # health:
@@ -85,6 +93,17 @@ cd zulia-server/bin
 ./zuliad --config ../config/zulia.yaml addNode
 ./zuliad --config ../config/zulia.yaml start
 ```
+
+## Replication
+
+In cluster mode, set `numberOfReplicas` greater than `0` on an index to keep additional copies of each shard on other nodes. Primary shards stream their committed Lucene segments to the replicas, so replicas serve queries from local data and can take over if a primary node fails.
+
+Replication is tuned with two node-level settings in `zulia.yaml` (shown in the configuration reference above):
+
+* `replicaResponseTimeout` - minutes allowed for a single segment-file stream to a replica (default 10).
+* `replicationMaxBytesPerSec` - aggregate replication bandwidth cap leaving the node, in bytes/sec (default 62914560, i.e. 60 MiB/s; `0` disables the cap).
+
+The number of replicas is set per index and can be changed on a live index (see [[Java-Client#update-index]] or `zuliaadmin updateIndex`). Replica progress is monitored per shard and per replica via the [[Rest-Service#replication-rest]] endpoint. When rolling a Lucene upgrade, upgrade replica nodes first: a primary refuses to ship segments to a replica running an older Lucene version (it requires `replicaVersion >= primaryVersion`).
 
 # systemd script and future maintenance
 ## Create systemd and environment file script
@@ -108,7 +127,7 @@ Group=app
 Type=simple
 WorkingDirectory= /usr/lib/zulia-server
 ExecStart=/usr/lib/zulia-server/bin/zuliad --config /etc/zulia.yaml start
-ExecStop=/usr/lib/zulia-server/bin/zuliad --config /etc/zulia.yaml stop
+# No stop subcommand is needed: on `systemctl stop` systemd sends SIGTERM, which triggers a graceful node shutdown.
 Restart=on-failure
 EnvironmentFile=/etc/default/zulia
 LimitFSIZE=infinity
