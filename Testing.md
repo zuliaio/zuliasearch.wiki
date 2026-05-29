@@ -15,7 +15,6 @@ zuliatest --testConfig /path/to/test_config.yaml --testOutput /path/to/results.c
 --testConfig  Full path to the test config YAML file (required)
 --testOutput  Full path to the test output CSV file (required)
 --showStack   Show stack traces on errors
---version     Show version info
 ```
 
 ### Exit Codes
