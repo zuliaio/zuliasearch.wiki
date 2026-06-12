@@ -17,6 +17,7 @@ Zulia is a real-time distributed search and storage system. Zulia is designed to
 * [[Facet Counts|Java-Client#count-facets]]
 * [[Statistics|Java-Client#numeric-stat]] and [[Facet Statistics|Java-Client#stat-facet]]
 * [[Vector and Hybrid Search (BM25 + vector)|Java-Client#vector-queries]]
+* [[More-Like-This Queries (lexical, vector, and hybrid)|Java-Client#more-like-this-queries]]
 * [[Geo Point Search|Java-Client#geo-point-fields]]
 * [[Multi-index Aliases with a designated Write Index|Java-Client#index-aliases]]
 * [[Lucene Segment Replication across nodes|Install#replication]]
@@ -38,4 +39,4 @@ Zulia is a real-time distributed search and storage system. Zulia is designed to
 * MongoDB (for cluster mode)
 
 ## Latest Release
-* Version 5.0.1 - [Download](https://github.com/zuliaio/zuliasearch/releases)
+* Version 5.1.0 - [Download](https://github.com/zuliaio/zuliasearch/releases)
