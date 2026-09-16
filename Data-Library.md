@@ -9,7 +9,7 @@ repositories {
 }
 
 dependencies {
-    implementation 'io.zulia:zulia-data:5.4.0'
+    implementation 'io.zulia:zulia-data:5.5.0'
 }
 ```
 
@@ -18,7 +18,7 @@ dependencies {
 <dependency>
     <groupId>io.zulia</groupId>
     <artifactId>zulia-data</artifactId>
-    <version>5.4.0</version>
+    <version>5.5.0</version>
 </dependency>
 ```
 
