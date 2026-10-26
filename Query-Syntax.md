@@ -42,6 +42,17 @@ The following are some examples of field-prefixed clauses:
 * `*Title:(die AND hard)`
   * documents containing die AND hard in an indexed field matching *Title, for example: shortTitle, longTitle
 
+* `title,abstract:(alzheimer* OR "alzheimer's disease")`
+  * prefix wildcard or exact phrase in either the title or abstract field. Apostrophes inside a quoted phrase need no escaping.
+
+* `country_code:(DE OR FR OR IT)`
+  * one field, several accepted values
+
+* `grantOrganizationBroad:"National Institute on Aging"`
+  * exact value in a keyword field. Quote any value with spaces.
+
+Fields analyzed as `keyword` hold the complete original value and are case sensitive, so the value must match exactly: `grantOrganizationBroad:"National Institute on Aging"` matches but `grantOrganizationBroad:aging` and `grantOrganizationBroad:"national institute on aging"` do not. An abbreviation such as `NIA` matches only if the documents store that abbreviation. When unsure which values a keyword field holds, look at its terms first. Fields analyzed as `standard` or `lowercase` are tokenized, so single words and phrases match case insensitively.
+
 ## Boolean operators and grouping
 
 The default operator can be set on a query and defaults to OR.  Any terms or clauses that are not joined with an explicit boolean operator are joined with the default.
@@ -91,6 +102,24 @@ You can combine clauses using Boolean AND, OR and NOT operators to form more com
 
 Note the Boolean operators must be written in all caps, otherwise they are parsed as regular terms.
 
+## Match all and negation
+
+* `*`
+  * matches every document. Use it when the request has no search terms, for example when only filters or facets are wanted.
+
+* `NOT country_code:DE`
+  * a purely negative query is allowed and matches every document that is not excluded
+
+* `* AND NOT country_code:DE`
+  * same as above, written with an explicit match all
+
+* `feature_class:P AND -country_code:DE`
+  * populated places outside Germany
+
+## Not query syntax
+
+Sorting, the number of results, the fields to return, facets and highlighting are request options, not part of the query string. There is no `sort:`, `limit:`, `rows:` or `fields:` syntax. Text such as `sort:name` is parsed as an ordinary term in a field named sort and silently changes the result, so leave it out of the query and set the option on the request instead.
+
 ## Range operators
 
 To search for ranges of textual or numeric values, use square or curly brackets, for example:
@@ -106,6 +135,18 @@ To search for ranges of textual or numeric values, use square or curly brackets,
 
 * `score>3.0 AND score<=5.0`
    * alternative syntax for ranges; select document whose score is greater 3.0 and less than or equal to 5.0
+   * the comparison form has no colon. `score:>3.0` and `score:>=3.0` are syntax errors. Write `score>3.0` or `score:{3.0 TO *]`.
+
+Numeric phrases map to ranges like this:
+
+* more than 500000: `population:{500000 TO *]` or `population>500000`
+* at least 500000: `population:[500000 TO *]` or `population>=500000`
+* less than 1000: `population:[* TO 1000}` or `population<1000`
+* at most 1000: `population:[* TO 1000]` or `population<=1000`
+* between 2015 and 2020 inclusive: `fy:[2015 TO 2020]`
+* 2020 or later: `fy:[2020 TO *]`
+* before 2020: `fy:[* TO 2020}`
+* exactly 2020: `fy:2020`
 
 * `pubDate:[2022-01-01 TO 2022-02-01]`
   * Date range example
@@ -148,6 +189,25 @@ Sample queries
   * equivalent to date:[2022-04-01T00:00:00.000Z TO 2022-05-01T00:00:00.000Z}
 * `date:{2022-04 TO 2022-05}`
   * equivalent to date:{2022-04-01T23:59:59.999Z TO 2022-05-01T00:00:00.000Z}
+
+## Worked examples
+
+Each example assumes the field names shown exist in the index with the given type.
+
+* "populated places in Germany with more than 500000 people" with keyword fields feature_class and country_code and a numeric field population
+  * `feature_class:P AND country_code:DE AND population:{500000 TO *]`
+* "cities in France or Spain with at least one million people"
+  * `country_code:(FR OR ES) AND population:[1000000 TO *]`
+* "grants about Alzheimer's disease from fiscal year 2020 on" with analyzed fields title and abstract and a numeric field fy
+  * `title,abstract:(alzheimer* OR "alzheimer's disease") AND fy:[2020 TO *]`
+* "grants funded by the National Institute on Aging between 2015 and 2020" with a keyword field grantOrganizationBroad
+  * `grantOrganizationBroad:"National Institute on Aging" AND fy:[2015 TO 2020]`
+* "articles published in March 2022 that mention CRISPR in the title but not in mice" with a date field pubDate
+  * `title:crispr AND NOT title:mice AND pubDate:2022-03`
+* "anything except closed tickets" with a keyword field status
+  * `NOT status:closed`
+* "documents with a short title, under 20 characters"
+  * `|title|:[* TO 20}`
 
 ## Length Operations
 
@@ -244,13 +304,15 @@ They can be done as a separate query since 2.7.0 (NumericSetQuery in Java) and i
 
 
 ## Terms In Set Query
-Term in set queries are a more efficient way to search a set of terms as they appear in the search index (tokenized and filtered for non keyword analyzers). If a keyword analyzer is used terms will be case-sensitive and need to be a complete match.  
+Term in set queries are a more efficient way to search a set of terms as they appear in the search index. The terms are not analyzed. Each one is matched verbatim against the indexed terms, so for a lowercasing analyzer give the lowercase form, and for a keyword analyzer give the complete original value with its exact case. `country_code:zl:tq(de fr it)` matches a lowercased field while `country_code:zl:tq(DE FR IT)` matches nothing.
 They can be done as a separate query since 1.7.35 (TermQuery in Java) and inline with a query using the syntax below since 3.4.1.
 
 * `id:zl:tq(abc 123 xyz rrr)`
   * searches field id for analyzed terms abc, xyz, or rrr.  If id field was analyzed as lower case keyword this would match ids ABC or Xyz.
 * `mainTopic,subTopic:zl:tq("Lung Cancer" "Brain Cancer" Diabetes)`  
   * searches field mainTopic and subTopic for terms "Lung Cancer" "Brain Cancer" Diabetes, returning documents if either field matched any term.  In this case topics and subTopics are assumed to be keyword fields.
+* `doi:zl:tq("10.1000\/jrnl.2011-0102-a")`
+  * since 5.6.0 values inside `zl:tq(...)` and `zl:ns(...)` follow the same escaping rules as any other term. The escaped form, the quoted form `zl:tq("10.1000/jrnl.2011-0102-a")` and the quoted escaped form all search the same term. Write a literal backslash as `\\`. An unquoted value still cannot contain a bare `/`, which starts a regular expression.
 
 ## Geo Point Queries
 
