@@ -1,12 +1,12 @@
 # Query Syntax
 
-Zulia's query parser is based on the [lucene flexible query parser](https://lucene.apache.org/core/10_4_0/queryparser/org/apache/lucene/queryparser/flexible/standard/StandardQueryParser.html).  The documentation here is slightly modified with some zulia specific tweaks and improvements.
+Zulia's query parser is based on the [lucene flexible query parser](https://lucene.apache.org/core/10_5_2/queryparser/org/apache/lucene/queryparser/flexible/standard/StandardQueryParser.html).  The documentation here is slightly modified with some zulia specific tweaks and improvements.
 
 ### Supported query syntax
 A query consists of clauses, field specifications, grouping and Boolean operators and interval functions. We will discuss them in order.
 
 ## Basic clauses
-A query must contain one or more clauses. A clause can be a literal term, a phrase, a wildcard expression or other expression that
+A query must contain one or more clauses. A clause can be a literal term, a phrase, a wildcard expression, a regular expression or a fuzzy term.
 
 The following are some examples of simple one-clause queries:
 
@@ -57,7 +57,7 @@ Fields analyzed as `keyword` hold the complete original value and are case sensi
 
 The default operator can be set on a query and defaults to OR.  Any terms or clauses that are not joined with an explicit boolean operator are joined with the default.
 
-NOTE: The boolean operators in Lucene do not use the normal precedence rules without so parentheses so please use parentheses when using multiple boolean operators.
+NOTE: The boolean operators in Lucene do not use the normal precedence rules without parentheses, so please use parentheses when using multiple boolean operators.
 
 * `Spain Germany`
    * with Default Operator OR --> `Spain OR Germany`
@@ -92,7 +92,7 @@ You can combine clauses using Boolean AND, OR and NOT operators to form more com
   * if the default operator for the query is AND, documents containing all of *pass*, *fail* or *skip* in the title field.
 
 * `title:(+test +result unknown)`
-  * *+* indicates or phrase is required 
+  * *+* indicates the term or phrase is required
   * if the default operator for the query is OR (default), documents containing both *test* and *result* in the title field.  The *unknown* term will be used for scoring
   * if the default operator for the query is AND, the + for required does not change the query and gives documents containing both *test*, *result*, and *unknown* in the title field.
 
@@ -104,13 +104,16 @@ Note the Boolean operators must be written in all caps, otherwise they are parse
 
 ## Match all and negation
 
+* `*:*`
+  * the match all. It matches every document. Use it when the request has no search terms, for example when only filters or facets are wanted.
+
 * `*`
-  * matches every document. Use it when the request has no search terms, for example when only filters or facets are wanted.
+  * not a match all. A bare `*` has no field, so it is expanded over the default search fields and matches documents with a value in at least one of them (see field presence below). Documents with none of those fields are left out, so use `*:*` when there are no search terms.
 
 * `NOT country_code:DE`
   * a purely negative query is allowed and matches every document that is not excluded
 
-* `* AND NOT country_code:DE`
+* `*:* AND NOT country_code:DE`
   * same as above, written with an explicit match all
 
 * `feature_class:P AND -country_code:DE`
@@ -159,7 +162,7 @@ Numeric phrases map to ranges like this:
 Dates can be represented the following formats:
   * `yyyy` 
     * ex. 2021
-  * `yyyyy-MM` or `yyyy/MM`
+  * `yyyy-MM` or `yyyy/MM`
     * ex. 2020-05 or 2020/05
   * `yyyy-MM-dd` or `yyyy/MM/dd`
     * ex. 2004-04-01 or 2004/04/01
@@ -167,7 +170,7 @@ Dates can be represented the following formats:
     * ex. 2012-08-03T11:59:00.000Z or 2012/08/03T11:59:00.000Z
     * the zone offset is optional; when omitted the time is assumed to be UTC (ex. 2012-08-03T11:59:00)
 
-Range query dates with / do not special handling, but otherwise they need to be quoted or escaped
+Range query dates with / do not need special handling, but otherwise they need to be quoted or escaped
 * ex:
   * `date:"2012/02/01"`
   * `date:[2012/02/02 TO 2023/03/04]`
@@ -188,7 +191,7 @@ Sample queries
 * `date:[2022-04 TO 2022-05}`
   * equivalent to date:[2022-04-01T00:00:00.000Z TO 2022-05-01T00:00:00.000Z}
 * `date:{2022-04 TO 2022-05}`
-  * equivalent to date:{2022-04-01T23:59:59.999Z TO 2022-05-01T00:00:00.000Z}
+  * equivalent to date:{2022-04-30T23:59:59.999Z TO 2022-05-01T00:00:00.000Z}
 
 ## Worked examples
 
@@ -217,9 +220,7 @@ Zulia indexes string fields with character length information of the input strin
   * searches for titles with character length between 10 and 20 inclusive
 
 * `|||authors|||:4`
-  * finds documents where authors list contains four items, i.e. *authors: ["Tom","Sally","Bob", "Jen]*
-
-* 
+  * finds documents where authors list contains four items, i.e. *authors: ["Tom","Sally","Bob", "Jen"]*
 
 ## Field presence and malformed values
 
@@ -271,7 +272,7 @@ A minimum should match can be set on the query which is equivalent to wrapping t
   * sub-clauses of a Boolean query can themselves be complex queries; here the min-should-match selects documents that match at least two of the provided three sub-clauses.
   * also can be written as `((yellow OR blue) crab fish)~2`
 
-**Note:** Inside minimum-should-match groups, implicit whitespace between terms is treated as OR regardless of the global default operator setting. Explicit `AND`, `+`, `-`, and `NOT` modifiers within the group are preserved. Similarly, setting `minimumNumberShouldMatch` on a query forces the default operator to OR for that query.
+**Note:** Inside minimum-should-match groups, implicit whitespace between terms is treated as OR regardless of the global default operator setting. Explicit `AND`, `+`, `-`, and `NOT` modifiers within the group are preserved. Similarly, setting `minimumNumberShouldMatch` to a value greater than 1 on a query forces the default operator to OR for that query. A value of 1 or less leaves the query unchanged.
 
 
 
@@ -286,7 +287,7 @@ Interval functions are a powerful tool to express search needs in terms of one o
 
 * Fields indexed with the name `fn` (not recommended) can be searched by setting fn as one of the default search fields but not by simply prefixing the query with the field name.  To use prefix a term or term grouping, use the multi field syntax with a blank additional field like `fn,:someTerm`.
 
-Please refer to the [interval functions package](https://lucene.apache.org/core/10_4_0/queryparser/org/apache/lucene/queryparser/flexible/standard/nodes/intervalfn/package-summary.html) for more information on which functions are available and how they work.
+Please refer to the [interval functions package](https://lucene.apache.org/core/10_5_2/queryparser/org/apache/lucene/queryparser/flexible/standard/nodes/intervalfn/package-summary.html) for more information on which functions are available and how they work.
 
 
 # Zulia specific query syntax
@@ -295,20 +296,22 @@ Please refer to the [interval functions package](https://lucene.apache.org/core/
 ## Numeric Set
 Numeric set queries are more efficient for sets of numbers than a standard filter or scored query. They work on integer, long, float, and double fields.
 They can be done as a separate query since 2.7.0 (NumericSetQuery in Java) and inline with a query using the syntax below since 3.4.1.
+`zl:numericSet(...)` is an alias for `zl:ns(...)` and is the form printed in debug logs.
 * `intField:zl:ns(10 4 25)`
   * searches intField for documents containing any of the numbers 4,10,25
 * `intField1,intField2:zl:ns(10 4 25)`
   * searches both intField1 and intField2 for documents containing any of the numbers 4,10,25
 * `zl:ns(1 2 3 4)`
-  * searches the default search fields for documents containing any of the numbers 4,10,25 (all default search fields must be numeric)
+  * searches the default search fields for documents containing any of the numbers 1,2,3,4 (all default search fields must be numeric)
 
 
 ## Terms In Set Query
 Term in set queries are a more efficient way to search a set of terms as they appear in the search index. The terms are not analyzed. Each one is matched verbatim against the indexed terms, so for a lowercasing analyzer give the lowercase form, and for a keyword analyzer give the complete original value with its exact case. `country_code:zl:tq(de fr it)` matches a lowercased field while `country_code:zl:tq(DE FR IT)` matches nothing.
 They can be done as a separate query since 1.7.35 (TermQuery in Java) and inline with a query using the syntax below since 3.4.1.
+`zl:termQuery(...)` is an alias for `zl:tq(...)` and is the form printed in debug logs.
 
 * `id:zl:tq(abc 123 xyz rrr)`
-  * searches field id for analyzed terms abc, xyz, or rrr.  If id field was analyzed as lower case keyword this would match ids ABC or Xyz.
+  * searches field id for the terms abc, 123, xyz, or rrr. The values are not analyzed and are matched verbatim, so if the id field was analyzed as lower case keyword this would not match ids ABC or Xyz.
 * `mainTopic,subTopic:zl:tq("Lung Cancer" "Brain Cancer" Diabetes)`  
   * searches field mainTopic and subTopic for terms "Lung Cancer" "Brain Cancer" Diabetes, returning documents if either field matched any term.  In this case topics and subTopics are assumed to be keyword fields.
 * `doi:zl:tq("10.1000\/jrnl.2011-0102-a")`
@@ -349,7 +352,7 @@ Score functions allow you to modify the relevance score of matching documents us
 * `zuliaScore` - The baseline Lucene text relevance score (BM25 by default)
 * Any numeric or date field that is configured with `.sort()` in the index config
 
-Supported field types for score function variables: `NUMERIC_INT`, `NUMERIC_LONG`, `NUMERIC_FLOAT`, `NUMERIC_DOUBLE`, `DATE`
+Supported field types for score function variables: `NUMERIC_INT`, `NUMERIC_LONG`, `NUMERIC_FLOAT`, `NUMERIC_DOUBLE`, `DATE`, `BOOL`
 
 Additionally, `geodist(fieldName, latitude, longitude)` is available for `GEO_POINT` fields configured with `.sort()`. It returns the distance in **kilometers** from the given point to the document's location.
 

@@ -1,7 +1,5 @@
 ## Query Rest
 
-The parameter `pretty=false` can be added to create compressed output on many of the calls
-
 ### Simple Query
 ```
 http://localhost:32192/query?&index=pubs&q=title:gene&rows=10
@@ -11,6 +9,12 @@ http://localhost:32192/query?&index=pubs&q=title:gene&rows=10
 CSV output is served from the `/query/csv` path (there is no `format` parameter):
 ```
 http://localhost:32192/query/csv?index=pubs&q=title:gene&rows=10&fl=id&fl=title
+```
+
+### Batch CSV export
+Batch mode streams all results as CSV using cursor pagination internally. It is only available on `/query/csv`, requires `fl`, and `batchSize` defaults to 500. A sort is required.
+```
+http://localhost:32192/query/csv?index=pubs&q=title:gene&fl=id&fl=title&sort=id:1&batch=true&batchSize=1000
 ```
 
 ### Multiple and Wildcard Indexes
@@ -27,7 +31,7 @@ http://localhost:32192/query?&index=pubs&q=title:gene&rows=10&fl=title
 
 ###  Filter Fields Returned
 ```
-http://localhost:32192/query?&q=title:gene&rows=10&fl=-doi&fl=-abstract
+http://localhost:32192/query?&index=pubs&q=title:gene&rows=10&fl=-doi&fl=-abstract
 ```
 
 ###  Facet
@@ -134,13 +138,7 @@ The response includes a `cursor` field (Base64-encoded token). Pass it back to g
 http://localhost:32192/query?index=pubs&q=title:gene&rows=10&sort=id:1&cursor=CgwKCW15aW5kZXgS...
 ```
 
-Repeat until the results array is empty.
-
-### Batch request
-Batch mode streams all results as CSV using cursor pagination internally. A sort is required.
-```
-http://localhost:32192/query?&index=pubs&q=title:gene&rows=10&batch=true&batchSize=1000
-```
+Repeat until the response has no `results` key. The last page omits the key instead of returning an empty array.
 
 ##  Fields Rest
 ```
@@ -164,6 +162,11 @@ http://localhost:32192/indexes
 
 ### Index Schema Rest
 ```
+http://localhost:32192/indexes/someIndex
+```
+
+The query parameter style is deprecated. Prefer the path-based style above:
+```
 http://localhost:32192/index?index=someIndex
 ```
 
@@ -181,6 +184,13 @@ http://localhost:32192/stats
 ```
 http://localhost:32192/fetch?index=pubs&id=13442
 ```
+
+The path-based style is also supported:
+```
+http://localhost:32192/fetch/pubs/13442
+```
+
+Since 5.6.0 a missing document returns a 404 instead of an empty object.
 
 ### Realtime Fetch
 ```
@@ -265,7 +275,7 @@ curl -F 'metaJson={"author":"jane"}' -F "file=@readme.txt" \
 ```
 
 ## Replication Rest
-Reports per-shard and per-replica segment-replication progress for an index (cluster mode). Useful for monitoring replica lag and circuit-breaker state.
+Reports per-shard and per-replica segment-replication progress for an index (cluster mode). Only shards whose primary is on the queried node have populated state, so query each node to see the whole index. Useful for monitoring replica lag and circuit-breaker state.
 ```
 http://localhost:32192/replication/someIndex
 ```
@@ -295,7 +305,7 @@ Example response:
 
 
 ## Health Rest
-Returns the health status of the Zulia node including CPU usage, memory usage, disk space, and MongoDB connectivity (cluster mode only). Each indicator reports `UP`, `DEGRADED`, or `DOWN` with detailed metrics.
+Returns the health status of the Zulia node including CPU usage, memory usage, disk space, index shard availability, and MongoDB connectivity (cluster mode only). Each indicator reports `UP`, `DEGRADED`, or `DOWN` with detailed metrics. The `indexShards` indicator lists every shard whose primary or replica node is not online in `offlineShards`, gives the total in `offlineCount`, and reports `DOWN` when any shard is offline.
 
 Example Usage
 ```bash
@@ -355,6 +365,14 @@ Example response:
     "deadlockedThreads": {
       "name": "zulia-service",
       "status": "UP"
+    },
+    "indexShards": {
+      "name": "zulia-service",
+      "status": "UP",
+      "details": {
+        "offlineShards": [],
+        "offlineCount": 0
+      }
     },
     "mongoStatus": {
       "name": "zulia-service",

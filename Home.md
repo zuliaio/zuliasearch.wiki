@@ -8,7 +8,7 @@ Zulia is a real-time distributed search and storage system. Zulia is designed to
 * Distributed
 * Pure Java with [[rich Java client|Java-Client]]
 * Open Source
-* Based on Lucene 10.5.1
+* Based on Lucene 10.5.2
 
 ## Zulia supports:
 * [[Searching multiple indexes (including wildcard patterns) with a single query|Java-Client#search-multiple-indexes]]
@@ -43,4 +43,4 @@ Zulia is a real-time distributed search and storage system. Zulia is designed to
 * MongoDB (for cluster mode)
 
 ## Latest Release
-* Version 5.6.0 - [Download](https://github.com/zuliaio/zuliasearch/releases)
+* Version 5.6.1 - [Download](https://github.com/zuliaio/zuliasearch/releases)

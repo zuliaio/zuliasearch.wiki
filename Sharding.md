@@ -17,7 +17,7 @@ Replicas serve queries from their local segment copies and can take over if a pr
 
 ### Changing the replica count on a live index
 
-The number of replicas is no longer fixed at index creation. It can be increased or decreased on an existing index with `UpdateIndex` (Java client) or with `zuliaadmin updateIndex --index <name> --numberOfReplicas <n>`, without recreating the index. Previously this operation threw "Cannot change replication factor for existing index yet".
+The number of replicas is not fixed at index creation. It can be increased or decreased on an existing index with `UpdateIndex` (Java client) or with `zuliaadmin updateIndex --index <name> --numberOfReplicas <n>`, without recreating the index. Live replica count changes have been supported since 4.18.0.
 
 ### Tuning replication
 
@@ -28,5 +28,5 @@ Two node-level settings in `zulia.yaml` control replication transfers (see [[Ins
 
 ### Monitoring replication
 
-The `GET /replication/{indexName}` REST endpoint reports per-shard and per-replica progress: last attempted generation, replica lag, last-success timestamp, consecutive failures, and circuit-breaker state. See [[Rest-Service#replication-rest]].
+The `GET /replication/{indexName}` REST endpoint reports per-shard and per-replica progress: last attempted generation, replica lag, last-success timestamp, consecutive failures, and circuit-breaker state. It only reports shards whose primary is on the queried node, so check each node that holds a primary. See [[Rest-Service#replication-rest]].
 
