@@ -9,7 +9,7 @@ repositories {
 
 
 dependencies {
-    implementation 'io.zulia:zulia-client:5.6.1'
+    implementation 'io.zulia:zulia-client:5.7.0'
     implementation 'org.mongodb:mongodb-driver-sync:5.13.0'
 }
 ```
@@ -20,7 +20,7 @@ dependencies {
   <dependency>
       <groupId>io.zulia</groupId>
       <artifactId>zulia-client</artifactId>
-      <version>5.6.1</version>
+      <version>5.7.0</version>
   </dependency>
   <dependency>
       <groupId>org.mongodb</groupId>
@@ -1643,7 +1643,7 @@ The `zulia-ai` module provides text embedding using ONNX models via Deep Java Li
 **Gradle dependency:**
 ```bash
 dependencies {
-    implementation 'io.zulia:zulia-ai:5.6.1'
+    implementation 'io.zulia:zulia-ai:5.7.0'
 }
 ```
 
