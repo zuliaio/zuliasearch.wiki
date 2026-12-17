@@ -4,6 +4,7 @@
 ```
 http://localhost:32192/query?&index=pubs&q=title:gene&rows=10
 ```
+Since 5.7.1 a query that cannot be parsed returns a 400 with the reason. Before, it returned a 500.
 
 ### Simple Query in csv
 CSV output is served from the `/query/csv` path (there is no `format` parameter):
@@ -12,7 +13,7 @@ http://localhost:32192/query/csv?index=pubs&q=title:gene&rows=10&fl=id&fl=title
 ```
 
 ### Batch CSV export
-Batch mode streams all results as CSV using cursor pagination internally. It is only available on `/query/csv`, requires `fl`, and `batchSize` defaults to 500. A sort is required.
+Batch mode streams all results as CSV using cursor pagination internally. It is only available on `/query/csv`, requires `fl`, and `batchSize` defaults to 500. A sort is required. `start` skips that many rows once, at the beginning of the export. `fetch=false` is not allowed in batch mode and returns a 400.
 ```
 http://localhost:32192/query/csv?index=pubs&q=title:gene&fl=id&fl=title&sort=id:1&batch=true&batchSize=1000
 ```
@@ -48,6 +49,7 @@ http://localhost:32192/query?&index=pubs&facet=issn:100
 ```
 http://localhost:32192/query?&index=pubs&facet=issn:100&drillDown=issn:1234-1234
 ```
+A drill down must be in the form `field:value`. Since 5.7.1 any other form returns a 400. Before, it was ignored and the search ran unfiltered.
 
 ### Distinct Count
 Counts the unique values of a sortable field over every matching document without changing the results. `exact` is false when a shard passed the per shard cap, in which case `count` is a floor. Add `:N` to change the per shard cap (default 1,000,000).
@@ -139,6 +141,8 @@ http://localhost:32192/query?index=pubs&q=title:gene&rows=10&sort=id:1&cursor=Cg
 ```
 
 Repeat until the response has no `results` key. The last page omits the key instead of returning an empty array.
+
+Since 5.7.1 a sort on `zuliaScore` works with a cursor on an index with several shards. That cursor is only reliable while the index does not change between pages. A cursor that cannot be decoded returns a 400.
 
 ##  Fields Rest
 ```
@@ -259,6 +263,8 @@ http://localhost:32192/associated/someIndex/123/filenames
 ```
 http://localhost:32192/associated/someIndex/123/bundle
 ```
+
+The response status is sent before the files are read. Since 5.7.1 a storage failure partway through leaves the zip incomplete, so zip tools reject it.
 
 ### List all associated documents in an index
 Optionally filter with a `q` query parameter:

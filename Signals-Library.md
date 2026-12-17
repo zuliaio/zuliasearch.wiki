@@ -15,7 +15,7 @@ repositories {
 }
 
 dependencies {
-    implementation 'io.zulia:zulia-signals:5.7.0'
+    implementation 'io.zulia:zulia-signals:5.7.1'
 }
 ```
 
@@ -24,7 +24,7 @@ dependencies {
 <dependency>
     <groupId>io.zulia</groupId>
     <artifactId>zulia-signals</artifactId>
-    <version>5.7.0</version>
+    <version>5.7.1</version>
 </dependency>
 ```
 

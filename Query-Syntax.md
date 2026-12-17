@@ -317,6 +317,13 @@ They can be done as a separate query since 1.7.35 (TermQuery in Java) and inline
 * `doi:zl:tq("10.1000\/jrnl.2011-0102-a")`
   * since 5.6.0 values inside `zl:tq(...)` and `zl:ns(...)` follow the same escaping rules as any other term. The escaped form, the quoted form `zl:tq("10.1000/jrnl.2011-0102-a")` and the quoted escaped form all search the same term. Write a literal backslash as `\\`. An unquoted value still cannot contain a bare `/`, which starts a regular expression.
 
+Since 5.7.1 `zl:ntq(...)` is a term in set query that passes each term through the field's analyzer first. Lowercase, folding and stemming are applied, and a value is never split into words. `zl:normalizedTermQuery(...)` is an alias. Stopword filters are not applied, so a stopword stays in the set. A term that the other filters reduce to nothing, such as a value of only punctuation on a field with the `CONCAT_ALL` filter, is left out of the set. Pass original words to `zl:ntq(...)`. Terms read back from the index belong in `zl:tq(...)`, because a stemmer run twice can give a different term.
+
+* `country_code:zl:ntq(DE FR IT)`
+  * matches a lowercased field, where `country_code:zl:tq(DE FR IT)` matches nothing
+* `mainTopic:zl:ntq("Lung Cancer" "Brain Cancer")`
+  * on a lowercase keyword field this searches the two terms `lung cancer` and `brain cancer`
+
 ## Geo Point Queries
 
 Geo point queries filter documents based on geographic location. The field must be configured as a `GEO_POINT` type with `.index()` enabled.

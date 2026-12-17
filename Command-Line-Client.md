@@ -502,6 +502,8 @@ zuliadump --index publications --query "status:published" --out /backup
 zuliadump --index publications -z --out /backup
 ```
 
+The id can be text or a number. A numeric id is used as its text. Before 5.7.1 `zuliaimport` and `zuliarestore` skipped records with a numeric id.
+
 ## zuliarestore
 
 Restores indexes from a `zuliadump` backup. Recreates the index with the original settings before importing documents.

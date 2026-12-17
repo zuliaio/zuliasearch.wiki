@@ -9,7 +9,7 @@ repositories {
 
 
 dependencies {
-    implementation 'io.zulia:zulia-client:5.7.0'
+    implementation 'io.zulia:zulia-client:5.7.1'
     implementation 'org.mongodb:mongodb-driver-sync:5.13.0'
 }
 ```
@@ -20,7 +20,7 @@ dependencies {
   <dependency>
       <groupId>io.zulia</groupId>
       <artifactId>zulia-client</artifactId>
-      <version>5.7.0</version>
+      <version>5.7.1</version>
   </dependency>
   <dependency>
       <groupId>org.mongodb</groupId>
@@ -66,6 +66,8 @@ zuliaPoolConfig.setRoutingEnabled(true); //enable routing indexing to the correc
 //create the client
 ZuliaWorkPool zuliaWorkPool = new ZuliaWorkPool(zuliaPoolConfig);
 ```
+
+Retries are off by default. Since 5.7.1 a retry skips a node that could not be reached and goes to another active node, which forwards the request. A store or delete still fails while the node that holds the primary shard is down.
 
 ## Creating an Index
 
@@ -851,6 +853,8 @@ if (fetchResult.hasResultDocument()) {
 }
 ```
 
+Since 5.7.1 `fetchResult.isFound()` is true for any stored record, even one that holds only metadata. `hasResultDocument()` is true only when a document was returned.
+
 ### Fetch All Associated
 
 ```Groovy
@@ -952,6 +956,15 @@ GET /query?index=myIndex&q=*:*&fl=title&fl=author
 GET /query?index=myIndex&q=*:*&fl=-content&fl=-internalNotes
 ```
 
+#### Shared Options
+
+Since 5.7.1 `Search`, `Fetch`, `BatchFetchGroupBuilder` and `FetchHits` share the `DocumentOptions` interface. It covers the fetch type, document fields, masked fields, realtime and primary replica settings, so one method can apply the same rules to all of them:
+```groovy
+void hideInternalFields(DocumentOptions options) {
+    options.addDocumentMaskedFields(List.of("content", "internalNotes"));
+}
+```
+
 ### Batch Fetch
 
 Fetch multiple documents in a single gRPC call with streaming responses:
@@ -976,6 +989,11 @@ Batch fetch from search results:
 SearchResult searchResult = zuliaWorkPool.search(search);
 BatchFetch batchFetch = new BatchFetch().addFetchDocumentsFromResults(searchResult);
 BatchFetchResult batchResult = zuliaWorkPool.batchFetch(batchFetch);
+```
+
+A batch fetch streams its results, so by default only a failure before the first result can be retried. Since 5.7.1 `setBufferResults(true)` reads every result before the call returns, so a failure partway through is retried as well. It holds the whole batch in memory:
+```groovy
+BatchFetch batchFetch = new BatchFetch().setBufferResults(true);
 ```
 
 ### Batch Fetch Groups
@@ -1046,6 +1064,15 @@ batchFetch.addFetchGroup(
     new BatchFetchGroupBuilder("myIndexName", List.of("id1", "id2"))
         .addDocumentMaskedField("largeField")
         .addDocumentMaskedField("internalField")
+);
+```
+
+Since 5.7.1 each group can read from replicas. The default is the primary shards:
+```groovy
+BatchFetch batchFetch = new BatchFetch();
+batchFetch.addFetchGroup(
+    new BatchFetchGroupBuilder("myIndexName", List.of("id1", "id2"))
+        .setPrimaryReplicaSettings(ZuliaBase.PrimaryReplicaSettings.PRIMARY_IF_AVAILABLE)
 );
 ```
 
@@ -1432,6 +1459,13 @@ search.addQuery(new TermQuery("id").addTerms("1", "2", "3", "4"));
 SearchResult searchResult = zuliaWorkPool.search(search);
 ```
 
+Terms are matched verbatim against the index by default. Since 5.7.1 `.normalized()` passes each term through the field's analyzer first, so the caller does not need to know whether the field is lowercased, folded or stemmed:
+```groovy
+// matches the indexed term abc on a lowercased field
+search.addQuery(new TermQuery("code").addTerms("ABC").normalized());
+```
+`Terms.withField("code").of("ABC").normalized().asString()` builds the same query as a query string.
+
 Use `.exclude()` to match documents that do **not** contain any of the given terms:
 ```groovy
 // Exclude documents where status is "deleted" or "archived"
@@ -1643,7 +1677,7 @@ The `zulia-ai` module provides text embedding using ONNX models via Deep Java Li
 **Gradle dependency:**
 ```bash
 dependencies {
-    implementation 'io.zulia:zulia-ai:5.7.0'
+    implementation 'io.zulia:zulia-ai:5.7.1'
 }
 ```
 
@@ -1675,6 +1709,7 @@ dependencies {
 | `GTE_MODERNBERT_BASE` | 768 | Symmetric | Retrieval-optimized ModernBERT, 8192 token context (CLS pooling) |
 | `MULTILINGUAL_E5_LARGE_INSTRUCT` | 1024 | Asymmetric | 100+ languages, instruction-prefixed queries |
 | `CODE_RANK_EMBED` | 768 | Asymmetric | Natural language to code retrieval, 8192 token context (CLS pooling) |
+| `GRANITE_EMBEDDING_ENGLISH_R2` | 768 | Symmetric | English retrieval, 8192 token context, Apache 2.0 (CLS pooling), since 5.7.1 |
 
 Asymmetric models use `embedQuery()` / `embedPassage()`; symmetric models use `embed()` / `batchEmbed()`.
 
@@ -1727,6 +1762,16 @@ try (TextEmbeddingModel model = TextEmbeddingModel.load(KnownEmbeddingModel.ALL_
         zuliaWorkPool.store(new Store(String.valueOf(i), "semanticIndex").setResultDocument(doc));
     }
 }
+```
+
+Since 5.7.1 `batchEmbed` groups texts of similar length before embedding them, which avoids most of the padding in a mixed batch. The vectors come back in the order of the texts. `SubBatchLimits` sets the most texts in a group, the most characters after padding, and an optional limit on how much longer the longest text can be than the shortest. The defaults are `SubBatchLimits.CPU` (64 texts, 1024 characters) and `SubBatchLimits.GPU` (64 texts, 32768 characters, ratio 1.5), chosen by the device the model loads on. Pass other limits per call, or set them per model with `EmbeddingModelConfig.builder(...).subBatchLimits(...)`:
+```groovy
+List<float[]> embeddings = model.batchEmbed(texts, new SubBatchLimits(32, 16384, 2.0));
+```
+
+**Half precision on a GPU:** since 5.7.1 a model can load its half precision file. It is available for `GRANITE_EMBEDDING_ENGLISH_R2`, `SPECTER2`, `CODE_RANK_EMBED`, `BIOCLINICAL_MODERNBERT`, `SNOWFLAKE_ARCTIC_EMBED_M_V2` and `GTE_LARGE_EN_V1_5`. The load fails when no GPU is found, or when the model has no half precision file:
+```groovy
+TextEmbeddingModel model = TextEmbeddingModel.load(KnownEmbeddingModel.GRANITE_EMBEDDING_ENGLISH_R2, ModelPrecision.FP16);
 ```
 
 **Notes:**
@@ -2407,6 +2452,49 @@ zuliaWorkPool.searchAll(search, searchResult -> {
         // if fetch type is FULL
         Document document = result.getDocument();
     }
+});
+```
+
+Since 5.7.1:
+#### Search for ids, then fetch the documents
+
+Loading documents while paging keeps the paging open for as long as the documents take to handle. On a changing index that gives hits more time to move between pages. Since 5.7.1 `searchAllThenFetch` runs the whole search for ids first and then loads the documents in batches:
+
+```groovy
+Search search = new Search("myIndexName");
+search.setAmount(10000); // page size of the id search
+search.addQuery(new ScoredQuery("issn:1234-1234 AND title:special"));
+search.addSort(new Sort("title"));
+search.addSort(new Sort("zuliaId")); // unique last sort, so paging does not skip or repeat hits
+search.addDocumentFields("title", "author");
+
+// 250 documents per fetch by default, or pass a size as the second argument
+FetchHitsResult result = zuliaWorkPool.searchAllThenFetch(search, hit -> {
+    System.out.println(hit.getUniqueId() + " has score " + hit.getScore());
+    Document document = hit.getDocument();
+    return true; // return false to stop early
+});
+
+System.out.println(result.missing().size() + " hits were deleted after the search");
+System.out.println(result.changed().size() + " hits were stored again after the search");
+System.out.println("Stopped early: " + result.stopped());
+```
+
+* Hits arrive in search order with the score and sort values from the search. A changed hit has its new document.
+* The fetch type, document fields, masked fields, realtime and primary replica settings come from the search.
+* The ids, scores and sort values of every hit are held in memory. The documents are held one batch at a time.
+* Highlighting, analysis and a fetch type of `NONE` are rejected.
+
+`fetchHits` does only the second step, for hits you already have. Each hit is fetched from the index it was found in:
+```groovy
+List<ScoredResult> hits = new ArrayList<>();
+search.setResultFetchType(ZuliaQuery.FetchType.NONE); // ids only
+zuliaWorkPool.searchAllAsScoredResult(search, hits::add);
+
+FetchHits fetchHits = new FetchHits(hits).setBatchSize(100).addDocumentField("title");
+FetchHitsResult result = zuliaWorkPool.fetchHits(fetchHits, hit -> {
+    Document document = hit.getDocument();
+    return true;
 });
 ```
 
