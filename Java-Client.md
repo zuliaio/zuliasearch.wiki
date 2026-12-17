@@ -2455,7 +2455,6 @@ zuliaWorkPool.searchAll(search, searchResult -> {
 });
 ```
 
-Since 5.7.1:
 #### Search for ids, then fetch the documents
 
 Loading documents while paging keeps the paging open for as long as the documents take to handle. On a changing index that gives hits more time to move between pages. Since 5.7.1 `searchAllThenFetch` runs the whole search for ids first and then loads the documents in batches:
